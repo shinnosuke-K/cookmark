@@ -5,21 +5,18 @@ import { usePhotoUrl } from "@/lib/photos";
 
 interface RecipeThumbnailProps {
   photoPath: string | null;
-  /** 一辺のpx。ホーム64 / アーカイブ56 / 詳細・今夜は可変 */
+  /** 一辺のpx。リストの行は56、今夜は大きめ */
   size?: number;
-  /** 幅いっぱいに広げる(詳細・今夜の大きい枠) */
-  fill?: boolean;
   className?: string;
 }
 
 /**
  * レシピのサムネイル。ユーザーがアップロードした写真があれば署名付きURLで表示し、
- * なければ斜線のプレースホルダを出す(photosバケットは非公開のためgetPublicUrlは使えない)。
+ * なければグレー地にアイコンを出す(photosバケットは非公開のためgetPublicUrlは使えない)。
  */
 export function RecipeThumbnail({
   photoPath,
-  size = 64,
-  fill = false,
+  size = 56,
   className = "",
 }: RecipeThumbnailProps) {
   const { data: url } = usePhotoUrl(photoPath);
@@ -27,15 +24,15 @@ export function RecipeThumbnail({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md ${url ? "" : "ck-placeholder"} ${className}`}
-      style={fill ? undefined : { width: size, height: size }}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg ${url ? "" : "ck-placeholder"} ${className}`}
+      style={{ width: size, height: size }}
     >
       {url ? (
         // 署名付きURLは1時間で失効するためnext/imageの最適化には載せない
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" className="h-full w-full object-cover" />
       ) : (
-        <ImageIcon size={iconSize} weight="duotone" color="#7d7979" />
+        <ImageIcon size={iconSize} className="text-text-3" />
       )}
     </div>
   );

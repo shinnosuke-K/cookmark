@@ -67,14 +67,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           // キーフレームのtransformと合成されて二重にずれるため。
           <div
             key={seq}
-            className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
+            className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4"
             style={{ top: "calc(env(safe-area-inset-top, 0px) + 22px)" }}
           >
             <div
               role="status"
               aria-live="polite"
               // モックのトーストは1行だが、長いエラー文が省略されないよう折り返しは許す
-              className="ck-anim-toast ck-pill flex max-w-full items-center gap-3 bg-neutral-900 px-[18px] py-[10px] text-center text-[14px] text-bg shadow-md"
+              className="ck-anim-toast flex max-w-full items-center gap-3 rounded-full bg-[#2c2c2e] px-[18px] py-[10px] text-center text-[15px] text-white shadow-lg"
             >
               {state.message}
               {state.action && (
@@ -82,7 +82,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={handleAction}
-                  className="pointer-events-auto -my-2 min-h-11 shrink-0 px-1 font-semibold text-accent-100 underline underline-offset-2"
+                  className="pointer-events-auto -my-2 min-h-11 shrink-0 px-1 font-semibold text-[#0a84ff]"
                 >
                   {state.action.label}
                 </button>

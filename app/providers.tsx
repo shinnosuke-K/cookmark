@@ -5,6 +5,8 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useState } from "react";
 import { ToastProvider, useToast } from "@/components/Toast";
+import { SearchProvider } from "@/lib/search";
+import { useThemeColorSync } from "@/lib/theme";
 
 // キャッシュをlocalStorageに保存しておく期間。PWAを開き直したとき、まず前回の
 // 一覧をこのキャッシュから即座に描き、裏で最新を取り直す(「開いたら最新」は
@@ -67,9 +69,12 @@ function QueryProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  useThemeColorSync();
   return (
     <ToastProvider>
-      <QueryProvider>{children}</QueryProvider>
+      <QueryProvider>
+        <SearchProvider>{children}</SearchProvider>
+      </QueryProvider>
     </ToastProvider>
   );
 }

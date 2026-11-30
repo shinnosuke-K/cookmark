@@ -1,232 +1,501 @@
 /*
- * Broadsheet(新聞紙面風)デザイン。
- * 罫線・カードで区切らず、セリフ書体の級数差と余白だけで階層を作る。
- * トークンはデザインハンドオフ(README + モックのCSS実測値)に準拠。
+ * iOS標準の見た目に寄せたデザイン。
+ * 独自の配色・書体・カードは持たず、システムカラー(ライト/ダーク)、システムフォント、
+ * グループ化リスト(inset grouped)、標準のボタン・スイッチだけで画面を組む。
+ * 形と配置は最新のiOS(iOS 26)に合わせる: 浮いたカプセル形のタブバー、丸いバーボタン、
+ * カプセル形のボタンと検索欄、大きな角丸のリスト、端から離して浮かせるシート。
+ * ガラス調の表現(Liquid Glass の屈折やハイライト)は自前で描かない。浮かせる部品の地は
+ * 半透明の無地 + ぼかし(--sys-material)にとどめる。
  */
 @import "tailwindcss";
 
-@theme {
-  /* 地・文字 */
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
-  --color-border: #cac9c8; /* 入力欄の枠 */
-  --color-divider: #d1d0d0; /* タブバー上端・セカンダリボタン枠・セグメント枠 */
+:root {
+  /* iOSのシステムカラー(ライト) */
+  --sys-bg: #f2f2f7; /* systemGroupedBackground */
+  --sys-cell: #ffffff; /* secondarySystemGroupedBackground */
+  --sys-label: #000000;
+  --sys-label-2: rgba(60, 60, 67, 0.6);
+  --sys-label-3: rgba(60, 60, 67, 0.3);
+  --sys-separator: rgba(60, 60, 67, 0.29);
+  --sys-fill: rgba(120, 120, 128, 0.12);
+  --sys-fill-pressed: rgba(120, 120, 128, 0.2);
+  --sys-tint: #007aff;
+  --sys-red: #ff3b30;
+  --sys-green: #34c759;
+  --sys-bar: rgba(249, 249, 249, 0.94);
+  --sys-switch-off: rgba(120, 120, 128, 0.16);
+  --sys-material: rgba(255, 255, 255, 0.78);
+  --sys-material-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.08);
 
-  /* アクセント1: シアン(インタラクティブ要素) */
-  --color-accent: #0088b0;
-  --color-accent-700: #006786;
-  --color-accent-100: #e0f1f5;
-
-  /* アクセント2: マゼンタ(「リピート確定」と削除系のみ) */
-  --color-accent-2: #d6006c;
-  --color-accent-2-100: #fff1f4;
-  --color-accent-2-600: #d82071;
-  --color-accent-2-700: #aa0b56;
-  --color-accent-2-800: #790e3d;
-
-  --color-neutral-200: #eae9e9;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bcb8b8;
-  --color-neutral-500: #9d9898;
-  --color-neutral-700: #5c5959;
-  --color-neutral-800: #403d3d;
-  --color-neutral-900: #2d2b2b;
-
-  /* 見出しも本文もSource Serif 4。日本語はシステムの明朝へフォールバックする */
-  --font-serif:
-    var(--font-source-serif), "Hiragino Mincho ProN", "Yu Mincho", YuMincho,
-    serif;
-
-  /* モック実測: 角丸はごく浅い。ピル(9999px)はボタン・バッジのみ */
-  --radius-md: 2px;
-  --radius-lg: 3px;
-
-  --shadow-sm: 0 1px 2px rgba(32, 30, 29, 0.12);
-  --shadow-md: 0 4px 14px rgba(32, 30, 29, 0.14);
-  --shadow-lg: 0 -6px 28px rgba(32, 30, 29, 0.16);
-  --shadow-pill: 0 8px 24px rgba(32, 30, 29, 0.22);
+  /* 浮いたタブバーが占める高さ(本体62px + 下の余白)。下固定のボタンとスクロール余白の基準にする */
+  --tabbar-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+  --tabbar-h: calc(62px + var(--tabbar-bottom) + 4px);
+  --screen-pt: calc(env(safe-area-inset-top, 0px) + 12px);
 }
 
-:root {
-  /* タブバーの実高。フローティングピルとスクロール余白の基準にする */
-  --tabbar-h: calc(56px + max(30px, env(safe-area-inset-bottom, 0px)));
-  --screen-pt: calc(env(safe-area-inset-top, 0px) + 26px);
+/* ダークの配色。既定は端末の設定に従い、設定画面のスイッチで選んだ場合は
+   <html data-theme="dark|light"> が優先する(lib/theme.ts)。同じ値を2か所に持つのは、
+   メディアクエリの中と外でブロックを共有できないため。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sys-bg: #000000;
+    --sys-cell: #1c1c1e;
+    --sys-label: #ffffff;
+    --sys-label-2: rgba(235, 235, 245, 0.6);
+    --sys-label-3: rgba(235, 235, 245, 0.3);
+    --sys-separator: rgba(84, 84, 88, 0.65);
+    --sys-fill: rgba(118, 118, 128, 0.24);
+    --sys-fill-pressed: rgba(118, 118, 128, 0.36);
+    --sys-tint: #0a84ff;
+    --sys-red: #ff453a;
+    --sys-green: #30d158;
+    --sys-bar: rgba(22, 22, 24, 0.94);
+    --sys-switch-off: rgba(120, 120, 128, 0.32);
+    --sys-material: rgba(44, 44, 46, 0.78);
+    --sys-material-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
+  }
+}
+
+:root[data-theme="dark"] {
+  --sys-bg: #000000;
+  --sys-cell: #1c1c1e;
+  --sys-label: #ffffff;
+  --sys-label-2: rgba(235, 235, 245, 0.6);
+  --sys-label-3: rgba(235, 235, 245, 0.3);
+  --sys-separator: rgba(84, 84, 88, 0.65);
+  --sys-fill: rgba(118, 118, 128, 0.24);
+  --sys-fill-pressed: rgba(118, 118, 128, 0.36);
+  --sys-tint: #0a84ff;
+  --sys-red: #ff453a;
+  --sys-green: #30d158;
+  --sys-bar: rgba(22, 22, 24, 0.94);
+  --sys-switch-off: rgba(120, 120, 128, 0.32);
+  --sys-material: rgba(44, 44, 46, 0.78);
+  --sys-material-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--sys-bg);
+  --color-cell: var(--sys-cell);
+  --color-text: var(--sys-label);
+  --color-text-2: var(--sys-label-2);
+  --color-text-3: var(--sys-label-3);
+  --color-separator: var(--sys-separator);
+  --color-fill: var(--sys-fill);
+  --color-accent: var(--sys-tint);
+  --color-danger: var(--sys-red);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    color-scheme: light dark;
   }
 
   body {
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 15px;
+    background: var(--sys-bg);
+    color: var(--sys-label);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.3;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
 
   ::placeholder {
-    color: color-mix(in srgb, var(--color-text) 38%, transparent);
+    color: var(--sys-label-3);
+  }
+
+  input,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  input:focus,
+  textarea:focus {
+    outline: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--sys-tint);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* 画面の枠。左右22px、上端はステータスバー分を足す */
+  /* 画面の枠。左右16px、上端はステータスバー分を足す */
   .ck-screen {
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: var(--screen-pt) 22px 0;
+    padding: var(--screen-pt) 16px 0;
   }
 
+  /* タブのルート画面の大きなタイトル */
   .ck-title {
-    font-weight: 600;
-    font-size: 26px;
-    letter-spacing: -0.015em;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     line-height: 1.2;
   }
 
+  /* プッシュした画面・シートの上端バー(44px)。左に戻る、中央にタイトル、右に操作 */
+  .ck-navbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .ck-navbar-title {
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 52vw;
+  }
+
+  /* バーの中のボタン。地から浮いた丸(アイコンだけ)またはカプセル(文字)で、
+     文字色はティントではなく本文色。保存などの確定操作だけ .ck-barbtn-prominent で塗る */
+  .ck-barbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 99px;
+    background: var(--sys-material);
+    box-shadow: var(--sys-material-shadow);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--sys-label);
+    font-size: 17px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* アイコンだけの丸いボタン(戻る・閉じる) */
+  .ck-barbtn-icon {
+    padding: 0;
+  }
+
+  .ck-barbtn-prominent {
+    background: var(--sys-tint);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .ck-barbtn:disabled {
+    background: var(--sys-material);
+    color: var(--sys-label-3);
+  }
+
+  .ck-barbtn:not(:disabled):active {
+    opacity: 0.5;
+  }
+
+  /* グループ化リスト(inset grouped)。行は .ck-row */
+  .ck-list {
+    background: var(--sys-cell);
+    border-radius: 26px;
+    overflow: hidden;
+  }
+
+  .ck-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    text-align: left;
+    font-size: 17px;
+  }
+
+  /* 行の区切り線。左右とも文字の位置に合わせて空ける */
+  .ck-row + .ck-row::before,
+  .ck-list > li + li > .ck-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 20px;
+    left: 20px;
+    height: 0.5px;
+    background: var(--sys-separator);
+  }
+
+  button.ck-row:not(:disabled):active,
+  a.ck-row:active {
+    background: var(--sys-fill-pressed);
+  }
+
+  /* 行の右側の値(選択中のもの)。長ければ省略する */
+  .ck-row-value {
+    margin-left: auto;
+    min-width: 0;
+    color: var(--sys-label-2);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ck-chevron {
+    flex: none;
+    color: var(--sys-label-3);
+  }
+
+  /* 行の中のテキストフィールド。枠は持たず、行いっぱいに広げる */
+  .ck-field {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    background: transparent;
+    font-size: 17px;
+  }
+
+  /* リストの下に添える補足(footer) */
+  .ck-footnote {
+    padding: 8px 20px 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--sys-label-2);
+  }
+
+  /* カプセル形の主ボタン(1画面に1つ)。画面下に浮かせて使う */
   .ck-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border-radius: var(--radius-md);
-    padding-inline: 16px;
-    font-family: inherit;
+    gap: 6px;
+    min-height: 52px;
+    padding-inline: 22px;
+    border-radius: 99px;
+    font-size: 17px;
     font-weight: 600;
     line-height: 1.2;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease,
-      border-color 0.15s ease;
   }
 
   .ck-btn:disabled {
-    opacity: 0.55;
+    opacity: 0.4;
     cursor: default;
   }
 
+  .ck-btn:not(:disabled):active {
+    opacity: 0.7;
+  }
+
   .ck-btn-primary {
-    background: var(--color-accent);
-    color: var(--color-bg);
-  }
-
-  .ck-btn-primary:not(:disabled):active {
-    background: var(--color-accent-700);
-  }
-
-  .ck-btn-secondary {
-    background: var(--color-bg);
-    color: var(--color-text);
-    border: 1px solid var(--color-divider);
-  }
-
-  .ck-btn-secondary:not(:disabled):active {
-    background: var(--color-surface);
-  }
-
-  .ck-btn-ghost {
-    background: transparent;
-    color: var(--color-accent);
-    font-weight: 400;
-  }
-
-  .ck-btn-danger {
-    background: var(--color-accent-2-600);
+    background: var(--sys-tint);
     color: #fff;
   }
 
-  .ck-input {
-    width: 100%;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: 8px 12px;
-    color: var(--color-text);
-    font-family: inherit;
-    font-size: 15px;
-    line-height: 1.4;
+  /* グレー地の副ボタン */
+  .ck-btn-secondary {
+    background: var(--sys-fill);
+    color: var(--sys-tint);
   }
 
-  .ck-input:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -1px;
-  }
-
-  .ck-label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 14px;
-    color: color-mix(in srgb, var(--color-text) 70%, transparent);
-  }
-
-  /* カテゴリタグ・評価バッジ共通の下地。ピルにするものは ck-pill を足す */
-  .ck-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border-radius: 2px;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.35;
-    white-space: nowrap;
-  }
-
-  .ck-pill {
+  /* 行の右端に置く小さなカプセルボタン */
+  .ck-btn-small {
+    min-height: 34px;
+    padding-inline: 14px;
     border-radius: 99px;
+    font-size: 15px;
   }
 
-  /*
-   * カテゴリチップ。モックの塗りは高さ約31pxだが、タップターゲット44px以上の
-   * 既存方針を守るため、見た目を変えずに擬似要素で上下に当たり判定を広げる。
-   */
-  .ck-chip {
+  /* 画面下に浮かせる主ボタンの置き場。帯や境界線は持たず、下から背景色へ溶かして
+     スクロールした中身がボタンの裏で消えるようにする */
+  .ck-bottombar {
+    position: fixed;
+    right: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px 10px;
+    background: linear-gradient(to top, var(--sys-bg) 55%, transparent);
+    pointer-events: none;
+  }
+
+  .ck-bottombar > * {
+    pointer-events: auto;
+  }
+
+  .ck-bottombar .ck-btn-primary {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  }
+
+  /* 画面下に浮かせる帯。タブバーと丸い検索ボタン、または検索欄と閉じるボタンが並ぶ */
+  .ck-tabbar-wrap {
+    position: fixed;
+    right: 20px;
+    bottom: var(--tabbar-bottom);
+    left: 20px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 浮いたカプセル形のタブバー */
+  .ck-tabbar {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    height: 62px;
+    padding: 4px;
+    border-radius: 99px;
+    background: var(--sys-material);
+    box-shadow: var(--sys-material-shadow);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  /* タブバーの横に並べる丸いボタン(検索・検索を閉じる) */
+  .ck-roundbtn {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--sys-material);
+    box-shadow: var(--sys-material-shadow);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--sys-label);
+  }
+
+  .ck-roundbtn:active {
+    opacity: 0.5;
+  }
+
+  /* 画面下の検索欄(タブバーと入れ替わる) */
+  .ck-bottomsearch {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    height: 62px;
+    padding: 0 20px;
+    border-radius: 99px;
+    background: var(--sys-material);
+    box-shadow: var(--sys-material-shadow);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  .ck-bottomsearch input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    font-size: 17px;
+  }
+
+  .ck-bottomsearch input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  .ck-tab {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border-radius: 99px;
+    color: var(--sys-label);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  /* 選択中のタブは、カプセル形の地とティント色で示す */
+  .ck-tab[aria-current="page"] {
+    background: var(--sys-fill);
+    color: var(--sys-tint);
+  }
+
+  /* スイッチ(64×28、つまみは横長のカプセル)。ONはシステムの緑 */
+  .ck-switch {
     position: relative;
-    cursor: pointer;
+    flex: none;
+    width: 64px;
+    height: 28px;
+    border-radius: 99px;
+    background: var(--sys-switch-off);
+    transition: background-color 0.2s ease;
   }
 
-  .ck-chip::after {
+  .ck-switch[aria-checked="true"] {
+    background: var(--sys-green);
+  }
+
+  .ck-switch::after {
     content: "";
     position: absolute;
-    inset: -7px 0;
+    top: 2px;
+    left: 2px;
+    width: 39px;
+    height: 24px;
+    border-radius: 99px;
+    background: #fff;
+    box-shadow:
+      0 3px 8px rgba(0, 0, 0, 0.15),
+      0 1px 1px rgba(0, 0, 0, 0.06);
+    transition: transform 0.2s ease;
   }
 
-  /*
-   * 食材チップのように削除を伴い、折り返して複数行に並ぶチップ用。チップ自体を
-   * 33pxにして拡張を上下6pxに留め(行間12px)、隣の行と当たり判定が重ならないまま
-   * 44pxを満たす。誤タップで意図しないチップを消さないための調整。
-   */
-  .ck-chip.ck-chip-tight::after {
-    inset: -6px 0;
+  .ck-switch[aria-checked="true"]::after {
+    transform: translateX(21px);
   }
 
-  /* 斜線のプレースホルダ(写真未登録のサムネイル) */
+  /* 写真未登録のサムネイル */
   .ck-placeholder {
-    background: repeating-linear-gradient(
-      45deg,
-      #d7d3d3 0 6px,
-      #e2dede 6px 12px
-    );
+    background: var(--sys-fill);
   }
 
   .ck-meta {
-    font-size: 14px;
-    color: rgba(32, 30, 29, 0.55);
+    font-size: 15px;
+    color: var(--sys-label-2);
   }
 }
 
 @keyframes ck-slide-up {
   from {
-    transform: translateY(40px);
-    opacity: 0;
+    transform: translateY(100%);
   }
   to {
     transform: translateY(0);
-    opacity: 1;
+  }
+}
+
+@keyframes ck-push {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 
@@ -250,17 +519,12 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [class*="animate-ck"],
-  .ck-anim-sheet,
-  .ck-anim-fade,
-  .ck-anim-toast {
-    animation: none !important;
-  }
+.ck-anim-sheet {
+  animation: ck-slide-up 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.ck-anim-sheet {
-  animation: ck-slide-up 0.25s ease;
+.ck-anim-push {
+  animation: ck-push 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .ck-anim-fade {
@@ -273,4 +537,19 @@
 
 .ck-anim-toast {
   animation: ck-toast 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-anim-sheet,
+  .ck-anim-push,
+  .ck-anim-fade,
+  .ck-anim-dialog,
+  .ck-anim-toast {
+    animation: none !important;
+  }
+
+  .ck-switch,
+  .ck-switch::after {
+    transition: none;
+  }
 }

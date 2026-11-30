@@ -1,16 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Source_Serif_4 } from "next/font/google";
 import { TabBar } from "@/components/TabBar";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init";
 import { Providers } from "./providers";
 import "./globals.css";
-
-// 見出し・本文ともSource Serif 4。日本語はglobals.cssのフォールバックで
-// システムの明朝(ヒラギノ明朝 / 游明朝)に落ちる。
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Cookmark",
@@ -35,12 +27,20 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#f3f2f2",
+  // iOSのシステム背景(systemGroupedBackground)に合わせる
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className={`${sourceSerif.variable} h-full`}>
+    // data-theme は描画前のスクリプトが付けるので、サーバーのHTMLと食い違ってよい
+    <html lang="ja" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-bg text-text antialiased">
         <Providers>
           <main className="flex flex-1 flex-col">{children}</main>

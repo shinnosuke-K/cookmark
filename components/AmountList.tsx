@@ -3,16 +3,18 @@ interface AmountListProps {
 }
 
 /**
- * 食材・調味料の「名前 分量」を1行ずつ箇条書きにする読み取り専用の一覧。
- * 作るときに見るのは分量なので、名前を控えめにして分量を大きく太くする。
+ * 食材・調味料を「名前 ... 分量」の行で並べる読み取り専用のリスト。
+ * 作るときに見るのは分量なので、右側の分量は薄くせず本文と同じ濃さで出す。
  */
 export function AmountList({ items }: AmountListProps) {
   return (
-    <ul className="list-disc space-y-1 pl-5 text-[15px] marker:text-[rgba(32,30,29,.4)]">
+    <ul className="ck-list">
       {items.map((item, index) => (
         <li key={index}>
-          <span className="opacity-70">{item.name}</span>
-          {item.amount && <span className="ml-1.5 text-[17px] font-semibold">{item.amount}</span>}
+          <div className="ck-row">
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            {item.amount && <span className="flex-none">{item.amount}</span>}
+          </div>
         </li>
       ))}
     </ul>

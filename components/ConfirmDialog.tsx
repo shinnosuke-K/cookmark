@@ -14,8 +14,8 @@ interface ConfirmDialogProps {
 }
 
 /**
- * 削除など取り消せない操作の確認ダイアログ。`window.confirm`はネイティブUIのため
- * Broadsheetの体裁にできず、モック(4b)の見た目に合わせた自前実装に置き換えている。
+ * 削除など取り消せない操作の確認。標準のアラートと同じ体裁(大きな角丸、左寄せの
+ * タイトルと本文、下に横並びのカプセル形の2ボタン。実行側は赤)にする。
  */
 export function ConfirmDialog({
   title,
@@ -39,8 +39,7 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
-      className="ck-anim-dialog fixed inset-0 z-60 flex items-center justify-center p-6"
-      style={{ background: "color-mix(in srgb, #2d2b2b 45%, transparent)" }}
+      className="ck-anim-dialog fixed inset-0 z-60 flex items-center justify-center bg-black/40 p-6"
       onClick={onCancel}
     >
       <div
@@ -48,21 +47,23 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-[min(320px,90%)] rounded-lg bg-bg p-5 shadow-md"
+        className="w-[300px] rounded-[34px] bg-cell p-5 shadow-2xl"
       >
-        <p className="text-[18px] font-semibold">{title}</p>
-        {body && <p className="ck-meta mt-1.5">{body}</p>}
-        <div className="mt-5 flex justify-end gap-2.5">
+        <div className="px-2 pt-1 pb-5">
+          <p className="text-[17px] font-semibold">{title}</p>
+          {body && <p className="mt-1.5 text-[15px] text-text-2">{body}</p>}
+        </div>
+        <div className="flex gap-2">
           <button
             type="button"
-            className="ck-btn ck-btn-secondary min-h-11 text-[14px]"
+            className="ck-btn ck-btn-secondary min-h-12 flex-1 !px-2 whitespace-nowrap !text-text"
             onClick={onCancel}
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            className="ck-btn ck-btn-danger min-h-11 text-[14px]"
+            className="ck-btn ck-btn-secondary min-h-12 flex-1 !px-2 whitespace-nowrap !text-danger"
             disabled={isPending}
             onClick={onConfirm}
           >
