@@ -100,6 +100,11 @@ export function AddRecipeForm({
   const autoFilledTitleRef = useRef<string | null>(null);
   const autoFilledAuthorHandleRef = useRef<string | null>(null);
   const autoFilledCategoryRef = useRef<RecipeCategory | null>(null);
+  // 自動取得が(成功・失敗を問わず)終わったshortcode。URL欄のshortcodeがこれと
+  // 違う間は取得待ちとみなしてスピナーを出す。Claudeでの構造化に数秒かかるため、
+  // その間に画面が何も変わらないと、動いているのか分からない。
+  const [settledShortcode, setSettledShortcode] = useState<string | null>(null);
+  const fetching = shortcodeInUrl !== null && shortcodeInUrl !== settledShortcode;
 
   const applyOgData = useCallback((data: OgData) => {
     ogDataRef.current = data;
@@ -142,8 +147,9 @@ export function AddRecipeForm({
     fetchOgData(parsed.shortcode).then((data) => {
       // URL欄が編集されてshortcodeが変わった/解析不能になった後に届いた
       // 遅延レスポンスは捨てる(効果2と同じガード)
-      if (cancelled || !data || lastFetchedShortcodeRef.current !== parsed.shortcode) return;
-      applyOgData(data);
+      if (cancelled || lastFetchedShortcodeRef.current !== parsed.shortcode) return;
+      setSettledShortcode(parsed.shortcode);
+      if (data) applyOgData(data);
     });
 
     return () => {
@@ -174,8 +180,9 @@ export function AddRecipeForm({
     const timer = setTimeout(() => {
       lastFetchedShortcodeRef.current = targetShortcode;
       fetchOgData(targetShortcode).then((data) => {
-        if (cancelled || !data || lastFetchedShortcodeRef.current !== targetShortcode) return;
-        applyOgData(data);
+        if (cancelled || lastFetchedShortcodeRef.current !== targetShortcode) return;
+        setSettledShortcode(targetShortcode);
+        if (data) applyOgData(data);
       });
     }, 600);
 
@@ -293,6 +300,9 @@ export function AddRecipeForm({
             autoCapitalize="none"
             autoCorrect="off"
           />
+          {fetching && (
+            <span className="ck-spinner" role="status" aria-label="レシピ情報を取得中" />
+          )}
         </div>
         <div className="ck-row">
           <input
@@ -300,7 +310,9 @@ export function AddRecipeForm({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={handleEnter}
-            placeholder="タイトル(例: 鶏むね肉のねぎ塩レモン)"
+            placeholder={
+              fetching ? "レシピ情報を取得中…" : "タイトル(例: 鶏むね肉のねぎ塩レモン)"
+            }
             aria-label="タイトル(必須)"
             autoFocus
           />
