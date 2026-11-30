@@ -128,9 +128,14 @@ interface OptionPickerProps<T extends string> {
   backLabel?: string;
   options: { value: T | null; label: string }[];
   value: T | null;
-  /** 選ぶと即座に反映して前の画面へ戻る。 */
+  /** 選ぶと即座に反映する。 */
   onSelect: (next: T | null) => void;
   onBack: () => void;
+  /**
+   * 選んだあともこの画面に留まる(既定は前の画面へ戻る)。外観のように、選んだ結果を
+   * その場で見比べたい設定に使う。
+   */
+  stayOnSelect?: boolean;
 }
 
 /** プッシュ遷移先の単一選択リスト。選択中の行にチェックを付ける。 */
@@ -141,6 +146,7 @@ export function OptionPicker<T extends string>({
   value,
   onSelect,
   onBack,
+  stayOnSelect = false,
 }: OptionPickerProps<T>) {
   return (
     <PushScreen title={title} backLabel={backLabel} onBack={onBack}>
@@ -156,7 +162,7 @@ export function OptionPicker<T extends string>({
               className="ck-row"
               onClick={() => {
                 onSelect(option.value);
-                onBack();
+                if (!stayOnSelect) onBack();
               }}
             >
               <span className="flex-1">{option.label}</span>

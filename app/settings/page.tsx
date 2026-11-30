@@ -134,6 +134,8 @@ export default function SettingsPage() {
           // 選択肢に「なし」は無いので null は来ない
           onSelect={(next) => next && setThemeSetting(next)}
           onBack={() => setThemePickerOpen(false)}
+          // 選んだ配色をその場で見比べられるよう、選択画面に留まる
+          stayOnSelect
         />
       )}
 
