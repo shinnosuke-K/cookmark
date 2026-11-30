@@ -44,8 +44,11 @@ export default function TonightPage() {
 
   // 表示元(source)の切り替えやデータ読み込み完了でpoolの中身が変わったら選び直す。
   // useEffectではなく、レンダー中にpoolの内容を前回と比較して直接setStateする。
+  // 初期値はnull(まだ一度も選んでいない)にしておく。他の画面から移ってきたときは
+  // 一覧がキャッシュ済みで、最初の描画からpoolが埋まっている。初期値をpoolKeyにすると
+  // 「変化なし」と判定されて何も選ばれず、候補があるのに空表示になる。
   const poolKey = pool.map((r) => r.id).join(",");
-  const [prevPoolKey, setPrevPoolKey] = useState(poolKey);
+  const [prevPoolKey, setPrevPoolKey] = useState<string | null>(null);
   if (poolKey !== prevPoolKey) {
     setPrevPoolKey(poolKey);
     setPick(pickRandom(pool));
