@@ -6,8 +6,7 @@ import { AddRecipeForm, type AddRecipeFormInitial } from "@/components/AddRecipe
 import { OptionPicker, ValueRow } from "@/components/ios";
 import { PasteBanner } from "@/components/PasteBanner";
 import { RecipeCard } from "@/components/RecipeCard";
-import { useToast } from "@/components/Toast";
-import { useCreateBoard, useMyMember } from "@/lib/board";
+import { useMyMember } from "@/lib/board";
 import { categoryOptions } from "@/lib/categories";
 import type { RecipeCategory } from "@/lib/database.types";
 import { extractAuthorHandle, parseInstagramUrl } from "@/lib/instagram";
@@ -31,10 +30,7 @@ const EMPTY_FORM: AddRecipeFormInitial = {
 };
 
 export default function Home() {
-  const toast = useToast();
   const { data: member, isPending } = useMyMember();
-  const createBoard = useCreateBoard();
-  const [name, setName] = useState("");
 
   const { data: recipes, isPending: recipesLoading } = useTodoRecipes(
     member?.board_id,
@@ -133,19 +129,6 @@ export default function Home() {
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
-  function handleCreateBoard(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
-      toast("名前を入力してください");
-      return;
-    }
-    createBoard.mutate(trimmed, {
-      onSuccess: () => toast("ボードを作成しました!"),
-      onError: () => toast("ボードの作成に失敗しました。もう一度お試しください"),
-    });
-  }
-
   // isLoadingではなくisPendingを見る。永続化キャッシュの復元中はfetchStatusが
   // idleになりisLoadingがfalseになるため、isLoadingだと一瞬ウェルカム画面が出てしまう。
   if (isPending) {
@@ -156,40 +139,21 @@ export default function Home() {
     );
   }
 
-  // まだどのボードにも参加していないとき。招待参加(4e)と同じ体裁で
-  // 「新しくボードを作る」導線を出す。
+  // まだどのボードにも参加していないとき。ボードの新規作成は閉じてあり
+  // (0011_close_board_creation.sql)、入る方法は招待URLだけなので案内だけを出す。
   if (!member) {
     return (
       <div className="flex flex-1 flex-col justify-center px-4 text-center">
         <ForkKnife size={56} weight="fill" className="mx-auto text-accent" />
         <h1 className="ck-title mt-4 text-[28px]">Cookmarkへようこそ</h1>
-        <p className="ck-meta mt-2 mb-8">
+        <p className="ck-meta mt-2">
           夫婦でInstagramのレシピを共有・管理するアプリです
         </p>
-
-        <form onSubmit={handleCreateBoard} className="flex flex-col text-left">
-          <div className="ck-list">
-            <div className="ck-row">
-              <input
-                className="ck-field"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="あなたの名前(例: 夫、妻)"
-                aria-label="あなたの名前"
-              />
-            </div>
-          </div>
-          <p className="ck-footnote">
-            パートナーがすでにボードを作っている場合は、届いた招待URLを開いて参加してください。
-          </p>
-          <button
-            type="submit"
-            disabled={createBoard.isPending}
-            className="ck-btn ck-btn-primary mt-6"
-          >
-            {createBoard.isPending ? "作成中..." : "新しくボードを作る"}
-          </button>
-        </form>
+        <p className="ck-meta mt-6">
+          使うには招待が必要です。
+          <br />
+          パートナーから届いた招待URLを開いて参加してください。
+        </p>
       </div>
     );
   }

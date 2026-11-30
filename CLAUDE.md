@@ -100,7 +100,7 @@ create table recipes (
 - ボード参加は **security definer のRPC関数 `join_board(token text, name text)`** に閉じ込める:
   - invite_tokenが一致するボードを検索し、呼び出し元の `auth.uid()` を members にinsertする
   - invite_tokenをRLSポリシーに直接使わない(参加処理を関数に閉じることで漏れを防ぐ)
-- ボード作成も同様にRPC `create_board(name text)` で行い、作成者をmembersに同時登録する
+- ボードの新規作成は閉じてある。RPC `create_board(name text)` は残っているが authenticated からも EXECUTE を剥奪済みで、アプリに作成の導線は無い(匿名認証は誰でもサインインできるので、開けておくと第三者が自分のボードを作ってメンバーになり、`/api/og` と写真のアップロードを使えてしまう)。メンバーになれるのは招待URLを知っている人だけ。招待なしで開いた人には「招待URLから参加してください」の案内だけを出す
 - 招待URLの再発行はRPC `rotate_invite_token()`(呼び出し元の所属ボードのトークンを差し替える)
 - これらのRPCは PUBLIC / anon から EXECUTE を剥奪し authenticated のみに許可する。例外は `is_board_member` で、RLSポリシー評価に使われるため anon にも実行を許可している(未サインインには false を返すだけ)
 

@@ -53,30 +53,12 @@ export function useBoard(boardId: string | undefined) {
   });
 }
 
-/** 新しいボードを作成し、呼び出し元を最初のmemberとして登録する。ボードIDを返す。 */
-export async function createBoard(name: string): Promise<string> {
-  await ensureSignedIn();
-  const { data, error } = await supabase.rpc("create_board", { name });
-  if (error) throw error;
-  return data;
-}
-
 /** invite_token のボードに参加する。既存メンバーなら表示名を更新して成功する。ボードIDを返す。 */
 export async function joinBoard(token: string, name: string): Promise<string> {
   await ensureSignedIn();
   const { data, error } = await supabase.rpc("join_board", { token, name });
   if (error) throw error;
   return data;
-}
-
-export function useCreateBoard() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createBoard,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: myMemberQueryKey });
-    },
-  });
 }
 
 export function useJoinBoard() {
