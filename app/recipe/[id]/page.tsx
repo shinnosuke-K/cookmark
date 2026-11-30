@@ -38,25 +38,18 @@ type SubPage =
   | "instagram";
 
 /**
- * 調理中に見る、食材・調味料の詰めた一覧。2列に並べても読めるよう行を低くし、
- * 名前は折り返して全部見せ、分量は右に本文と同じ濃さで出す。
+ * 材料・調味料を「名前 ... 分量」の1列で並べる行。調理中に少し離れて読むので、
+ * 行は高めに取り、区切り線を入れ、分量は太字にする。
  */
-function CompactAmounts({
-  label,
-  items,
-}: {
-  label: string;
-  items: { name: string; amount?: string | null }[];
-}) {
-  if (items.length === 0) return <div />;
+function AmountRows({ items }: { items: { name: string; amount?: string | null }[] }) {
   return (
-    <ul className="ck-list !rounded-[20px] py-2" aria-label={label}>
+    <ul>
       {items.map((item, index) => (
         <li
           key={index}
-          className="flex items-baseline gap-2 px-3 py-1 text-[15px] leading-[1.3]"
+          className="ml-4 flex min-h-11 items-center justify-between gap-3 border-t-[0.5px] border-separator py-2 pr-4 text-[16px] first:border-t-0"
         >
-          <span className="min-w-0 flex-1 text-text-2">{item.name}</span>
+          <span className="min-w-0">{item.name}</span>
           {item.amount && <span className="flex-none font-semibold">{item.amount}</span>}
         </li>
       ))}
@@ -277,8 +270,8 @@ export default function RecipeDetailPage() {
         </button>
       </div>
 
-      {/* この画面を見ながら調理するので、食材・調味料・作り方をプッシュ遷移なしで
-          1画面に並べる。タイトルやカテゴリなどの編集は「編集」の先にまとめる。 */}
+      {/* この画面を見ながら調理するので、材料・調味料・作り方をプッシュ遷移なしで
+          縦1列に並べる(スクロールして読む)。タイトルやカテゴリなどの編集は「編集」の先にまとめる。 */}
       <div
         className="flex flex-col gap-3 pt-1"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 86px)" }}
@@ -296,23 +289,40 @@ export default function RecipeDetailPage() {
         )}
 
         {(ingredientItems.length > 0 || seasonings.length > 0) && (
-          <div className="grid grid-cols-2 items-start gap-2">
-            <CompactAmounts label="食材" items={ingredientItems} />
-            <CompactAmounts label="調味料" items={seasonings} />
-          </div>
+          <section>
+            <h2 className="mx-1 mb-2 mt-1 text-[20px] font-bold">材料</h2>
+            <div className="ck-list !rounded-[20px]">
+              <AmountRows items={ingredientItems} />
+              {/* 調味料は見出しを分けず、同じリストの中の区切り行でまとめる */}
+              {seasonings.length > 0 && (
+                <>
+                  <p className="bg-fill px-4 py-1.5 text-[14px] font-semibold text-text-2">
+                    調味料
+                  </p>
+                  <AmountRows items={seasonings} />
+                </>
+              )}
+            </div>
+          </section>
         )}
 
         {instructions.length > 0 && (
-          <ol className="ck-list !rounded-[20px] py-2" aria-label="作り方">
-            {instructions.map((step, index) => (
-              <li key={index} className="flex items-baseline gap-2 px-3 py-1 text-[15px] leading-[1.35]">
-                <span className="w-4 flex-none text-right text-text-2 tabular-nums">
-                  {index + 1}
-                </span>
-                <span className="min-w-0 flex-1">{step}</span>
-              </li>
-            ))}
-          </ol>
+          <section>
+            <h2 className="mx-1 mb-2 mt-2 text-[20px] font-bold">作り方</h2>
+            <ol className="ck-list !rounded-[20px]">
+              {instructions.map((step, index) => (
+                <li
+                  key={index}
+                  className="ml-4 flex gap-3 border-t-[0.5px] border-separator py-3.5 pr-4 text-[16px] leading-[1.55] first:border-t-0"
+                >
+                  <span className="mt-px grid size-[26px] flex-none place-items-center rounded-full bg-accent text-[14px] font-bold text-white tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
 
         {!hasCookingInfo && (
