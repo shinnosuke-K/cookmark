@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { SwitchRow } from "@/components/ios";
+import { OptionPicker, ValueRow } from "@/components/ios";
 import { useToast } from "@/components/Toast";
 import { useBoard, useMyMember, useRotateInviteToken } from "@/lib/board";
-import { setTheme, useIsDark } from "@/lib/theme";
+import { THEME_OPTIONS, setThemeSetting, useThemeSetting } from "@/lib/theme";
 
 const COPIED_RESET_MS = 2400;
 
@@ -14,7 +14,8 @@ export default function SettingsPage() {
   const { data: member, isPending: memberLoading } = useMyMember();
   const { data: board, isPending: boardLoading } = useBoard(member?.board_id);
   const rotateInviteToken = useRotateInviteToken(board?.id);
-  const isDark = useIsDark();
+  const themeSetting = useThemeSetting();
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rotateConfirmOpen, setRotateConfirmOpen] = useState(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -86,10 +87,10 @@ export default function SettingsPage() {
           <span className="flex-none">表示名</span>
           <span className="ck-row-value">{member.display_name}</span>
         </div>
-        <SwitchRow
-          label="ダークモード"
-          checked={isDark}
-          onChange={(next) => setTheme(next ? "dark" : "light")}
+        <ValueRow
+          label="外観"
+          value={THEME_OPTIONS.find((option) => option.value === themeSetting)?.label}
+          onClick={() => setThemePickerOpen(true)}
         />
       </div>
 
@@ -123,6 +124,18 @@ export default function SettingsPage() {
       <p className="ck-footnote">
         このURLをパートナーに送るとボードに参加できます。iOSでアプリのデータが消えてログインできなくなった場合も、このURLからもう一度参加できます。
       </p>
+
+      {themePickerOpen && (
+        <OptionPicker
+          title="外観"
+          backLabel="設定"
+          options={THEME_OPTIONS}
+          value={themeSetting}
+          // 選択肢に「なし」は無いので null は来ない
+          onSelect={(next) => next && setThemeSetting(next)}
+          onBack={() => setThemePickerOpen(false)}
+        />
+      )}
 
       {rotateConfirmOpen && (
         <ConfirmDialog
