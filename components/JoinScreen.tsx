@@ -44,34 +44,35 @@ export function JoinScreen({ inviteToken }: JoinScreenProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-[34px] text-center">
-      <EnvelopeOpen size={44} weight="duotone" color="var(--color-accent)" />
+    <div className="flex flex-1 flex-col justify-center px-4 text-center">
+      <EnvelopeOpen size={56} weight="fill" className="mx-auto text-accent" />
 
-      <h1 className="mt-[18px] mb-2 text-[24px] leading-[1.25] font-semibold tracking-[-0.015em]">
+      <h1 className="ck-title mt-4 text-[28px]">
         招待されたボードに
         <br />
         参加します
       </h1>
-      <p className="mb-8 text-[15px] text-[rgba(32,30,29,.6)]">
+      <p className="ck-meta mt-2 mb-8">
         夫婦でInstagramのレシピを共有・管理するアプリです
       </p>
 
-      <form onSubmit={handleSubmit} className="w-full text-left">
-        <label className="ck-label" htmlFor="join-name">
-          あなたの名前
-        </label>
-        <input
-          id="join-name"
-          className="ck-input min-h-12 text-[16px]"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="例: 夫、妻"
-          autoFocus
-        />
+      <form onSubmit={handleSubmit} className="flex flex-col text-left">
+        <div className="ck-list">
+          <div className="ck-row">
+            <input
+              className="ck-field"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="あなたの名前(例: 夫、妻)"
+              aria-label="あなたの名前"
+              autoFocus
+            />
+          </div>
+        </div>
         <button
           type="submit"
           disabled={joinBoard.isPending}
-          className="ck-btn ck-btn-primary mt-[18px] min-h-14 w-full text-[17px]"
+          className="ck-btn ck-btn-primary mt-6"
         >
           {joinBoard.isPending ? "参加中..." : "参加する"}
         </button>

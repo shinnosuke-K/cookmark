@@ -1,36 +1,27 @@
 "use client";
 
-import { At } from "@phosphor-icons/react/dist/csr/At";
 import { ForkKnife } from "@phosphor-icons/react/dist/csr/ForkKnife";
-import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
-import { UsersThree } from "@phosphor-icons/react/dist/csr/UsersThree";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AddRecipeForm, type AddRecipeFormInitial } from "@/components/AddRecipeForm";
-import { CategoryChips } from "@/components/CategoryChips";
+import { OptionPicker, ValueRow } from "@/components/ios";
 import { PasteBanner } from "@/components/PasteBanner";
 import { RecipeCard } from "@/components/RecipeCard";
 import { useToast } from "@/components/Toast";
 import { useCreateBoard, useMyMember } from "@/lib/board";
+import { categoryOptions } from "@/lib/categories";
 import type { RecipeCategory } from "@/lib/database.types";
 import { extractAuthorHandle, parseInstagramUrl } from "@/lib/instagram";
 import { useBoardMembers, useTodoRecipes, type Recipe } from "@/lib/recipes";
+import { useSearch } from "@/lib/search";
 
 /** ホームのグループ表示。null=グループなし。 */
 type GroupBy = "handle" | "adder";
 
-/** グループ表示トグルの見た目。選択中はシアンのインセットリング付きの淡色地。 */
-function groupPillStyle(selected: boolean) {
-  return selected
-    ? {
-        background: "var(--color-accent-100)",
-        color: "var(--color-accent-700)",
-        boxShadow: "inset 0 0 0 2px var(--color-accent)",
-      }
-    : {
-        background: "var(--color-neutral-200)",
-        color: "var(--color-text)",
-      };
-}
+const GROUP_OPTIONS: { value: GroupBy | null; label: string }[] = [
+  { value: null, label: "なし" },
+  { value: "handle", label: "投稿者ごと" },
+  { value: "adder", label: "追加した人ごと" },
+];
 
 const EMPTY_FORM: AddRecipeFormInitial = {
   url: "",
@@ -50,9 +41,11 @@ export default function Home() {
   );
   const { data: members } = useBoardMembers(member?.board_id);
 
-  const [keyword, setKeyword] = useState("");
+  // 検索欄は画面下のタブバー側にあり、キーワードだけを共有する
+  const { keyword } = useSearch();
   const [category, setCategory] = useState<RecipeCategory | null>(null);
   const [groupBy, setGroupBy] = useState<GroupBy | null>(null);
+  const [picker, setPicker] = useState<"category" | "group" | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<AddRecipeFormInitial>(EMPTY_FORM);
@@ -167,134 +160,89 @@ export default function Home() {
   // 「新しくボードを作る」導線を出す。
   if (!member) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-[34px] text-center">
-        <ForkKnife size={44} weight="duotone" color="var(--color-accent)" />
-        <h1 className="mt-[18px] mb-2 text-[24px] leading-[1.25] font-semibold tracking-[-0.015em]">
-          Cookmarkへようこそ
-        </h1>
-        <p className="mb-8 text-[15px] text-[rgba(32,30,29,.6)]">
+      <div className="flex flex-1 flex-col justify-center px-4 text-center">
+        <ForkKnife size={56} weight="fill" className="mx-auto text-accent" />
+        <h1 className="ck-title mt-4 text-[28px]">Cookmarkへようこそ</h1>
+        <p className="ck-meta mt-2 mb-8">
           夫婦でInstagramのレシピを共有・管理するアプリです
         </p>
 
-        <form onSubmit={handleCreateBoard} className="w-full text-left">
-          <label className="ck-label" htmlFor="board-name">
-            あなたの名前
-          </label>
-          <input
-            id="board-name"
-            className="ck-input min-h-12 text-[16px]"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="例: 夫、妻"
-          />
+        <form onSubmit={handleCreateBoard} className="flex flex-col text-left">
+          <div className="ck-list">
+            <div className="ck-row">
+              <input
+                className="ck-field"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="あなたの名前(例: 夫、妻)"
+                aria-label="あなたの名前"
+              />
+            </div>
+          </div>
+          <p className="ck-footnote">
+            パートナーがすでにボードを作っている場合は、届いた招待URLを開いて参加してください。
+          </p>
           <button
             type="submit"
             disabled={createBoard.isPending}
-            className="ck-btn ck-btn-primary mt-[18px] min-h-14 w-full text-[17px]"
+            className="ck-btn ck-btn-primary mt-6"
           >
             {createBoard.isPending ? "作成中..." : "新しくボードを作る"}
           </button>
         </form>
-
-        <p className="mt-7 text-[14px] leading-[1.6] text-[rgba(32,30,29,.6)]">
-          パートナーがすでにボードを作っている場合は、届いた招待URLを開いて参加してください
-        </p>
       </div>
     );
   }
 
-  const listPadding = { paddingBottom: "calc(var(--tabbar-h) + 104px)" };
+  // 下に固定した「貼り付けて追加」とタブバーの分だけ、リストの末尾を空ける
+  const listPadding = { paddingBottom: "calc(var(--tabbar-h) + 94px)" };
   const noRecipesAtAll = !recipes || recipes.length === 0;
 
   return (
     <>
       <div className="ck-screen">
-        <h1 className="ck-title mb-3.5">Cookmark</h1>
+        <h1 className="ck-title mb-3">Cookmark</h1>
 
-        <div className="relative mb-3">
-          <MagnifyingGlass
-            size={18}
-            weight="duotone"
-            color="#7d7979"
-            className="absolute top-1/2 left-2.5 -translate-y-1/2"
-          />
-          <input
-            className="ck-input min-h-11 pl-[34px]"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="タイトル・食材・メモで検索"
-            aria-label="タイトル・食材・メモで検索"
-            type="search"
-          />
-        </div>
-
-        {/* チップは疑似要素で上下7pxずつ当たり判定を広げているため、折り返した
-            行どうしが重ならないよう行間を16px(7+7より広く)取る */}
-        <div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-4">
-          <CategoryChips
-            label="カテゴリで絞り込み"
+        {/* 絞り込みは選択中のものだけを1行で見せ、タップでプッシュ遷移して選ぶ */}
+        <div className="ck-list mb-5">
+          <ValueRow
+            label="カテゴリ"
             value={category}
-            onChange={setCategory}
+            placeholder="すべて"
+            onClick={() => setPicker("category")}
           />
-          <div className="ml-auto flex gap-2">
-            <button
-              type="button"
-              aria-pressed={groupBy === "handle"}
-              onClick={() =>
-                setGroupBy((prev) => (prev === "handle" ? null : "handle"))
-              }
-              className="ck-tag ck-pill ck-chip px-3.5 py-1.5"
-              style={groupPillStyle(groupBy === "handle")}
-            >
-              <At size={16} weight="duotone" />
-              投稿者ごと
-            </button>
-            <button
-              type="button"
-              aria-pressed={groupBy === "adder"}
-              onClick={() =>
-                setGroupBy((prev) => (prev === "adder" ? null : "adder"))
-              }
-              className="ck-tag ck-pill ck-chip px-3.5 py-1.5"
-              style={groupPillStyle(groupBy === "adder")}
-            >
-              <UsersThree size={16} weight="duotone" />
-              追加した人ごと
-            </button>
-          </div>
+          <ValueRow
+            label="まとめ方"
+            value={GROUP_OPTIONS.find((option) => option.value === groupBy)?.label}
+            onClick={() => setPicker("group")}
+          />
         </div>
 
         {recipesLoading ? (
           <p className="ck-meta py-8 text-center">読み込み中...</p>
         ) : filtered.length === 0 ? (
           <div
-            className="flex flex-1 flex-col items-center justify-center gap-1.5 text-[rgba(32,30,29,.55)]"
-            style={{ paddingBottom: "calc(var(--tabbar-h) + 34px)" }}
+            className="flex flex-1 flex-col items-center justify-center gap-1 text-center"
+            style={listPadding}
           >
-            <ForkKnife size={36} weight="duotone" />
-            <p className="text-[17px] font-semibold text-text">
-              {noRecipesAtAll
-                ? "レシピはまだありません"
-                : "一致するレシピはありません"}
+            <p className="text-[20px] font-semibold">
+              {noRecipesAtAll ? "レシピはまだありません" : "一致するレシピはありません"}
             </p>
-            <p className="text-[14px]">
+            <p className="ck-meta">
               {noRecipesAtAll
                 ? "下のボタンから追加しましょう"
-                : "検索語やタグを見直してみてください"}
+                : "検索語や絞り込みを見直してみてください"}
             </p>
           </div>
         ) : groups ? (
-          <div className="flex flex-col gap-[26px]" style={listPadding}>
+          <div className="flex flex-col gap-5" style={listPadding}>
             {groups.map(([groupName, items]) => (
-              <section key={groupName} className="flex flex-col gap-[18px]">
-                {/* 新聞の見出し罫。Broadsheetで罫線を引くのはここだけ */}
-                <div className="flex items-baseline gap-2.5 border-b-2 border-text pb-1.5">
-                  <h2 className="text-[16px] font-semibold">{groupName}</h2>
-                  <span className="text-[14px] text-[rgba(32,30,29,.5)]">
-                    {items.length}件
-                  </span>
-                </div>
-                <ul className="flex flex-col gap-[26px]">
+              <section key={groupName}>
+                {/* まとめ方を選んだときだけ、グループ名を小さく添える */}
+                <h2 className="px-4 pb-1.5 text-[13px] text-text-2">
+                  {groupName}({items.length})
+                </h2>
+                <ul className="ck-list">
                   {items.map((recipe) => (
                     <li key={recipe.id}>
                       <RecipeCard
@@ -309,18 +257,42 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          <ul className="flex flex-col gap-[26px]" style={listPadding}>
-            {filtered.map((recipe) => (
-              <li key={recipe.id}>
-                <RecipeCard
-                  recipe={recipe}
-                  adderName={memberNames.get(recipe.added_by)}
-                />
-              </li>
-            ))}
-          </ul>
+          <div style={listPadding}>
+            <ul className="ck-list">
+              {filtered.map((recipe) => (
+                <li key={recipe.id}>
+                  <RecipeCard
+                    recipe={recipe}
+                    adderName={memberNames.get(recipe.added_by)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
+
+      {picker === "category" && (
+        <OptionPicker
+          title="カテゴリ"
+          backLabel="Cookmark"
+          options={categoryOptions("すべて")}
+          value={category}
+          onSelect={setCategory}
+          onBack={() => setPicker(null)}
+        />
+      )}
+
+      {picker === "group" && (
+        <OptionPicker
+          title="まとめ方"
+          backLabel="Cookmark"
+          options={GROUP_OPTIONS}
+          value={groupBy}
+          onSelect={setGroupBy}
+          onBack={() => setPicker(null)}
+        />
+      )}
 
       <PasteBanner onOpen={handleOpenForm} />
 

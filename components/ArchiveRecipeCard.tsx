@@ -1,43 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { CategoryTag } from "./CategoryChips";
+import { Chevron } from "./ios";
 import { RecipeThumbnail } from "./RecipeThumbnail";
-import { VerdictBadge } from "./VerdictBadge";
 import type { Recipe } from "@/lib/recipes";
+import { verdictText } from "@/lib/verdict";
 
 interface ArchiveRecipeCardProps {
   recipe: Recipe;
-  adderName: string | undefined;
 }
 
-/**
- * アーカイブの1行。ホームより一段小さいサムネイル・タイトルで、右端は評価バッジ。
- * カテゴリはホーム行と同じ配色タグで表示する。
- */
-export function ArchiveRecipeCard({ recipe, adderName }: ArchiveRecipeCardProps) {
-  const adderText = adderName ? `${adderName}が追加` : null;
-
+/** アーカイブの1行。右端に評価(リピート確定は回数付き)を値として出す。 */
+export function ArchiveRecipeCard({ recipe }: ArchiveRecipeCardProps) {
   return (
-    <div className="relative flex items-center gap-3.5">
-      <RecipeThumbnail photoPath={recipe.photo_path} size={56} />
-
-      <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <Link
-          href={`/recipe/${recipe.id}`}
-          className="text-[16px] leading-[1.25] font-semibold after:absolute after:inset-0 after:content-['']"
-        >
-          {recipe.title}
-        </Link>
-        {(adderText || recipe.category) && (
-          <div className="flex min-w-0 items-center gap-1.5">
-            {adderText && <span className="ck-meta min-w-0 truncate">{adderText}</span>}
-            {recipe.category && <CategoryTag category={recipe.category} />}
-          </div>
-        )}
+    <Link href={`/recipe/${recipe.id}`} className="ck-row py-2">
+      <RecipeThumbnail photoPath={recipe.photo_path} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate">{recipe.title}</span>
+        {recipe.category && <span className="ck-meta truncate">{recipe.category}</span>}
       </div>
-
-      <VerdictBadge verdict={recipe.verdict} count={recipe.cook_count} />
-    </div>
+      <span className="ck-row-value flex-none text-[15px]">
+        {verdictText(recipe.verdict, recipe.cook_count)}
+      </span>
+      <Chevron />
+    </Link>
   );
 }

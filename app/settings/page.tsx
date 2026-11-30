@@ -1,13 +1,11 @@
 "use client";
 
-import { Check } from "@phosphor-icons/react/dist/csr/Check";
-import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
-import { Link as LinkIcon } from "@phosphor-icons/react/dist/csr/Link";
-import { ArrowsClockwise } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { OptionPicker, ValueRow } from "@/components/ios";
 import { useToast } from "@/components/Toast";
 import { useBoard, useMyMember, useRotateInviteToken } from "@/lib/board";
+import { THEME_OPTIONS, setThemeSetting, useThemeSetting } from "@/lib/theme";
 
 const COPIED_RESET_MS = 2400;
 
@@ -16,6 +14,8 @@ export default function SettingsPage() {
   const { data: member, isPending: memberLoading } = useMyMember();
   const { data: board, isPending: boardLoading } = useBoard(member?.board_id);
   const rotateInviteToken = useRotateInviteToken(board?.id);
+  const themeSetting = useThemeSetting();
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rotateConfirmOpen, setRotateConfirmOpen] = useState(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,65 +80,70 @@ export default function SettingsPage() {
 
   return (
     <div className="ck-screen">
-      <h1 className="ck-title mb-[26px]">設定</h1>
+      <h1 className="ck-title mb-3">設定</h1>
 
-      <div className="mb-[30px]">
-        <p className="mb-1 text-[14px] text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
-          表示名
-        </p>
-        <p className="text-[20px] font-semibold">{member.display_name}</p>
+      <div className="ck-list mb-5">
+        <div className="ck-row">
+          <span className="flex-none">表示名</span>
+          <span className="ck-row-value">{member.display_name}</span>
+        </div>
+        <ValueRow
+          label="外観"
+          value={THEME_OPTIONS.find((option) => option.value === themeSetting)?.label}
+          onClick={() => setThemePickerOpen(true)}
+        />
       </div>
 
       {/*
         招待URLはiOSでサイトデータが消えて匿名セッションを失ったときの
         唯一の復帰導線なので、設定画面に常時出しておく。
       */}
-      <div>
-        <h2 className="mb-2 flex items-center gap-1.5 text-[18px] font-semibold">
-          <LinkIcon size={18} weight="duotone" color="var(--color-accent)" />
-          招待URL
-        </h2>
-        <p className="mb-3.5 text-[14px] leading-[1.6] text-[rgba(32,30,29,.65)]">
-          このURLをパートナーに送るとボードに参加できます。iOSでアプリのデータが消えてログインできなくなった場合も、このURLからもう一度参加できます。
-        </p>
-        <div className="flex items-stretch gap-2.5">
+      <div className="ck-list">
+        <div className="ck-row">
+          <span className="flex-none">招待URL</span>
           <input
-            className="ck-input min-h-12 truncate font-mono text-[14px] text-[rgba(32,30,29,.7)]"
+            className="ck-field text-right text-text-2"
             value={inviteUrl ?? ""}
             readOnly
             aria-label="招待URL"
             onFocus={(e) => e.currentTarget.select()}
           />
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="ck-btn ck-btn-primary ck-pill min-h-12 flex-none px-5 text-[15px]"
-          >
-            {copied ? (
-              <Check size={18} weight="duotone" />
-            ) : (
-              <Copy size={18} weight="duotone" />
-            )}
-            {copied ? "コピー済み" : "コピー"}
-          </button>
         </div>
+        <button type="button" onClick={handleCopy} className="ck-row text-accent">
+          {copied ? "コピーしました" : "招待URLをコピー"}
+        </button>
         <button
           type="button"
           onClick={() => setRotateConfirmOpen(true)}
           disabled={rotateInviteToken.isPending}
-          className="ck-btn ck-btn-ghost mt-2.5 min-h-11 text-[14px]"
-          style={{ color: "var(--color-accent-2-700)" }}
+          className="ck-row text-danger disabled:opacity-40"
         >
-          <ArrowsClockwise size={16} weight="duotone" />
           招待URLを再発行
         </button>
       </div>
+      <p className="ck-footnote">
+        このURLをパートナーに送るとボードに参加できます。iOSでアプリのデータが消えてログインできなくなった場合も、このURLからもう一度参加できます。
+      </p>
+
+      {themePickerOpen && (
+        <OptionPicker
+          title="外観"
+          backLabel="設定"
+          options={THEME_OPTIONS}
+          value={themeSetting}
+          // 選択肢に「なし」は無いので null は来ない
+          onSelect={(next) => next && setThemeSetting(next)}
+          onBack={() => setThemePickerOpen(false)}
+          // 選んだ配色をその場で見比べられるよう、選択画面に留まる
+          stayOnSelect
+        />
+      )}
 
       {rotateConfirmOpen && (
         <ConfirmDialog
           title="招待URLを再発行しますか?"
-          body="今の招待URLは使えなくなります。再発行しますか?"
-          confirmLabel="再発行する"
+          body="今の招待URLは使えなくなります"
+          confirmLabel="再発行"
           isPending={rotateInviteToken.isPending}
           onConfirm={handleRotate}
           onCancel={() => setRotateConfirmOpen(false)}

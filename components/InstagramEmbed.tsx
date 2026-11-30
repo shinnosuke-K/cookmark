@@ -51,7 +51,7 @@ export function InstagramEmbed({ shortcode, className = "" }: InstagramEmbedProp
   if (failed) return null;
 
   return (
-    <div ref={containerRef} className={`overflow-hidden bg-surface ${className}`}>
+    <div ref={containerRef} className={`overflow-hidden bg-cell ${className}`}>
       {visible && (
         <iframe
           src={`https://www.instagram.com/p/${shortcode}/embed/captioned/`}

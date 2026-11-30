@@ -1,10 +1,8 @@
 "use client";
 
-import { ArrowsClockwise } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
-import { Camera } from "@phosphor-icons/react/dist/csr/Camera";
-import { HandPalm } from "@phosphor-icons/react/dist/csr/HandPalm";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Chevron } from "./ios";
 import { Sheet } from "./Sheet";
 import { useToast } from "./Toast";
 import { uploadRecipePhoto } from "@/lib/photos";
@@ -127,48 +125,44 @@ export function CookedSheet({ recipe, onClose }: CookedSheetProps) {
   const busy = markCooked.isPending || uploading;
 
   return (
-    <Sheet label={recipe.title} onClose={handleDismiss}>
-      <p className="text-[23px] leading-[1.15] font-semibold">{recipe.title}</p>
-      <p className="mt-1 mb-5 text-[15px] text-[rgba(32,30,29,.6)]">
-        また作りたい?
-      </p>
-
-      <div className="mb-[22px] flex gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => handleChoice("repeat")}
-          className="ck-btn ck-btn-primary min-h-16 flex-1 flex-col gap-0.5 text-[17px]"
-        >
-          <ArrowsClockwise size={24} weight="duotone" />
-          リピート確定
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => handleChoice("meh")}
-          className="ck-btn ck-btn-secondary min-h-16 flex-1 flex-col gap-0.5 text-[17px]"
-        >
-          <HandPalm size={24} weight="duotone" />
-          イマイチ
-        </button>
-      </div>
-
-      <div className="mb-4">
-        <label className="ck-label" htmlFor="cooked-memo">
-          メモ(任意)
-        </label>
-        <textarea
-          id="cooked-memo"
-          className="ck-input min-h-16"
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          placeholder="味付けのメモなど"
-        />
-      </div>
-
-      <div>
-        <span className="ck-label">写真(任意)</span>
+    <Sheet
+      label="また作りたい?"
+      closeLabel="閉じる"
+      onClose={handleDismiss}
+      footer={
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => handleChoice("repeat")}
+            className="ck-btn ck-btn-primary"
+          >
+            リピート確定
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => handleChoice("meh")}
+            className="ck-btn ck-btn-secondary"
+          >
+            イマイチ
+          </button>
+        </div>
+      }
+    >
+      <div className="ck-list">
+        <div className="ck-row font-semibold">
+          <span className="truncate">{recipe.title}</span>
+        </div>
+        <div className="ck-row">
+          <input
+            className="ck-field"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="メモ(味付けなど)"
+            aria-label="メモ(任意)"
+          />
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -176,28 +170,20 @@ export function CookedSheet({ recipe, onClose }: CookedSheetProps) {
           className="hidden"
           onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
         />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="ck-btn ck-btn-secondary min-h-12 w-full text-[15px]"
-        >
-          <Camera size={20} weight="duotone" />
-          {uploading ? "写真をアップロード中..." : photoFile ? "写真を変更" : "写真を追加"}
+        <button type="button" onClick={() => fileInputRef.current?.click()} className="ck-row">
+          <span className="flex-none">写真</span>
+          <span className="ck-row-value">
+            {uploading ? "アップロード中..." : photoFile ? "変更" : "追加"}
+          </span>
+          {photoPreview && (
+            // 選択直後のローカルプレビュー(object URL)なのでnext/imageには載せない
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoPreview} alt="" className="size-8 flex-none rounded-md object-cover" />
+          )}
+          <Chevron />
         </button>
-        {photoPreview && (
-          // 選択直後のローカルプレビュー(object URL)なのでnext/imageには載せない
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoPreview}
-            alt=""
-            className="mt-2.5 h-24 w-24 rounded-md object-cover"
-          />
-        )}
       </div>
-
-      <p className="mt-4 text-center text-[14px] text-[rgba(32,30,29,.5)]">
-        選ばず閉じても「作った」は保存されます(未評価)
-      </p>
+      <p className="ck-footnote">選ばずに閉じても「作った」は保存されます(未評価)。</p>
     </Sheet>
   );
 }

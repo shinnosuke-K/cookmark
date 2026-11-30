@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CategoryChips } from "./CategoryChips";
 import { AmountList } from "./AmountList";
+import { OptionPicker, PushScreen, ValueRow } from "./ios";
 import { Sheet } from "./Sheet";
 import { useToast } from "./Toast";
+import { categoryOptions } from "@/lib/categories";
 import { joinIngredients, pickIngredientAmounts } from "@/lib/ingredients";
 import {
   fetchOgData,
@@ -74,6 +74,8 @@ export function AddRecipeForm({
   // 食材と分量は自動取得の結果をそのまま保存する。このシートでは
   // 読み取り専用の一覧で見せるだけで、手入力や削除は詳細画面で行う。
   const [ingredients, setIngredients] = useState<IngredientAmount[]>([]);
+  // シートの上にプッシュして開く下位ページ(カテゴリの選択 / 取得した食材の一覧)
+  const [subPage, setSubPage] = useState<"category" | "ingredients" | null>(null);
   const addRecipe = useAddRecipe();
   const updateRecipe = useUpdateRecipe();
 
@@ -264,114 +266,94 @@ export function AddRecipeForm({
   }
 
   return (
-    <Sheet label="レシピを追加" onClose={onClose}>
-      <p className="mb-[18px] text-[23px] font-semibold">レシピを追加</p>
-
-      <div className="flex flex-col gap-3.5">
-        <div>
-          <label className="ck-label" htmlFor="add-url">
-            InstagramのURL(任意)
-          </label>
+    <Sheet
+      label="レシピを追加"
+      onClose={onClose}
+      footer={
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={addRecipe.isPending}
+          className="ck-btn ck-btn-primary"
+        >
+          {addRecipe.isPending ? "追加中..." : duplicate ? "それでも追加" : "追加"}
+        </button>
+      }
+    >
+      <div className="ck-list">
+        <div className="ck-row">
           <input
-            id="add-url"
-            className="ck-input min-h-11 font-mono text-[14px]"
+            className="ck-field"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={handleEnter}
-            placeholder="https://www.instagram.com/p/..."
+            placeholder="InstagramのURL"
+            aria-label="InstagramのURL(任意)"
             inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
           />
-          {duplicate && (
-            <p
-              className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-[14px]"
-              style={{
-                background: "var(--color-accent-100)",
-                color: "var(--color-accent-700)",
-              }}
-            >
-              <span>
-                この投稿は追加済みです(
-                {duplicate.status === "cooked" ? "作った" : "未挑戦"}: {duplicate.title})
-              </span>
-              <Link
-                href={`/recipe/${duplicate.id}`}
-                onClick={onClose}
-                className="inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-2"
-              >
-                開く
-                <ArrowSquareOut size={14} weight="duotone" />
-              </Link>
-            </p>
-          )}
         </div>
-
-        <div>
-          <label className="ck-label" htmlFor="add-title">
-            タイトル(必須)
-          </label>
+        <div className="ck-row">
           <input
-            id="add-title"
-            className="ck-input min-h-11"
+            className="ck-field"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={handleEnter}
-            placeholder="例: 鶏むね肉のねぎ塩レモン"
+            placeholder="タイトル(例: 鶏むね肉のねぎ塩レモン)"
+            aria-label="タイトル(必須)"
             autoFocus
           />
         </div>
-
-        <div>
-          <span className="ck-label">カテゴリ(任意)</span>
-          <CategoryChips
-            label="カテゴリ"
-            value={category}
-            onChange={setCategory}
-          />
-        </div>
-
-        {ingredients.length > 0 && (
-          <div>
-            <span className="ck-label">食材</span>
-            <AmountList items={ingredients} />
-          </div>
-        )}
-
-        <div>
-          <label className="ck-label" htmlFor="add-handle">
-            投稿者ハンドル(任意)
-          </label>
+        <ValueRow label="カテゴリ" value={category} onClick={() => setSubPage("category")} />
+        <div className="ck-row">
+          <span className="flex-none">投稿者</span>
           <input
-            id="add-handle"
-            className="ck-input min-h-11"
+            className="ck-field text-right"
             value={authorHandle}
             onChange={(e) => setAuthorHandle(e.target.value)}
             onKeyDown={handleEnter}
-            placeholder="例: foodie_taro"
+            placeholder="foodie_taro"
+            aria-label="投稿者ハンドル(任意)"
+            autoCapitalize="none"
+            autoCorrect="off"
           />
         </div>
-
-        <div className="mt-1.5 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ck-btn ck-btn-secondary min-h-[52px] flex-1 text-[16px]"
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={addRecipe.isPending}
-            className="ck-btn ck-btn-primary min-h-[52px] flex-2 text-[16px]"
-          >
-            {addRecipe.isPending
-              ? "追加中..."
-              : duplicate
-                ? "それでも追加する"
-                : "追加する"}
-          </button>
-        </div>
+        {ingredients.length > 0 && (
+          <ValueRow
+            label="食材"
+            value={ingredients.map((item) => item.name).join("、")}
+            onClick={() => setSubPage("ingredients")}
+          />
+        )}
       </div>
+
+      {duplicate && (
+        <p className="ck-footnote">
+          この投稿は追加済みです({duplicate.status === "cooked" ? "作った" : "未挑戦"}:{" "}
+          {duplicate.title})。
+          <Link href={`/recipe/${duplicate.id}`} onClick={onClose} className="text-accent">
+            開く
+          </Link>
+        </p>
+      )}
+
+      {subPage === "category" && (
+        <OptionPicker
+          title="カテゴリ"
+          backLabel="追加"
+          options={categoryOptions("なし")}
+          value={category}
+          onSelect={setCategory}
+          onBack={() => setSubPage(null)}
+        />
+      )}
+
+      {subPage === "ingredients" && (
+        <PushScreen title="食材" backLabel="追加" onBack={() => setSubPage(null)}>
+          <AmountList items={ingredients} />
+        </PushScreen>
+      )}
     </Sheet>
   );
 }

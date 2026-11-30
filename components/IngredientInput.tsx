@@ -1,12 +1,14 @@
 "use client";
 
-import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
+import { MinusCircle } from "@phosphor-icons/react/dist/csr/MinusCircle";
+import { PlusCircle } from "@phosphor-icons/react/dist/csr/PlusCircle";
 import { useMemo, useRef, useState } from "react";
 import {
   frequentIngredients,
   normalizeIngredients,
   splitIngredients,
 } from "@/lib/ingredients";
+import type { IngredientAmount } from "@/lib/database.types";
 import { useBoardIngredients } from "@/lib/recipes";
 
 interface IngredientInputProps {
@@ -14,19 +16,22 @@ interface IngredientInputProps {
   boardId: string | undefined;
   value: string[];
   onChange: (next: string[]) => void;
+  /** 食材ごとの分量。あれば行の右側に出す(表示のみで、ここでは編集しない)。 */
+  amounts?: IngredientAmount[] | null;
   /** ラベルの htmlFor と対応させるための入力欄のid。 */
   inputId: string;
 }
 
 /**
- * 食材のチップ入力(詳細編集で使う)。
- * Enter・「,」・「、」で確定、チップのタップで削除、空欄でBackspaceなら直前を削除。
- * フォーカスを外したときも未確定の入力を取りこぼさず確定する。
+ * 食材の編集リスト(詳細画面からプッシュした先で使う)。1食材1行で、左の赤い「-」で削除、
+ * 最後の行で追加する。Enter・「,」・「、」で確定し、フォーカスを外したときも未確定の
+ * 入力を取りこぼさず確定する。下の緑の「+」の行は、ボード内でよく使う食材の候補。
  */
 export function IngredientInput({
   boardId,
   value,
   onChange,
+  amounts,
   inputId,
 }: IngredientInputProps) {
   const [draft, setDraft] = useState("");
@@ -87,66 +92,71 @@ export function IngredientInput({
   }
 
   return (
-    <div>
-      <div className="flex min-h-11 flex-wrap items-center gap-x-1.5 gap-y-3 rounded-md border border-divider bg-surface px-2 py-[5px]">
+    <div className="flex flex-col gap-6">
+      <ul className="ck-list">
         {value.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => onChange(value.filter((v) => v !== item))}
-            aria-label={`${item}を削除`}
-            className="ck-tag ck-chip ck-chip-tight px-2.5 py-[7px]"
-            style={{
-              background: "var(--color-neutral-300)",
-              color: "var(--color-neutral-800)",
-            }}
-          >
-            {item}
-            <XCircle size={15} weight="duotone" />
-          </button>
+          <li key={item}>
+            <div className="ck-row">
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((v) => v !== item))}
+                aria-label={`${item}を削除`}
+                className="-ml-2 flex size-11 flex-none items-center justify-center text-danger"
+              >
+                <MinusCircle size={22} weight="fill" />
+              </button>
+              <span className="min-w-0 flex-1 truncate">{item}</span>
+              <span className="flex-none">
+                {amounts?.find((amount) => amount.name === item)?.amount}
+              </span>
+            </div>
+          </li>
         ))}
-        <input
-          id={inputId}
-          className="min-h-8 min-w-[110px] flex-1 border-none bg-transparent text-[15px] outline-none"
-          value={draft}
-          onChange={(e) => handleDraftChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onCompositionStart={() => {
-            composingRef.current = true;
-          }}
-          onCompositionEnd={(e) => {
-            composingRef.current = false;
-            // 変換確定後の文字列を改めて見る。ブラウザによってcompositionendと
-            // 最後のchangeの順序が違うため、両方で同じ判定を通す。
-            commitOnSeparator(e.currentTarget.value);
-          }}
-          onBlur={() => commitDraft(draft)}
-          placeholder={value.length > 0 ? "追加" : "食材名を入力(Enterで確定)"}
-        />
-      </div>
+        <li>
+          <div className="ck-row">
+            <input
+              id={inputId}
+              className="ck-field"
+              value={draft}
+              onChange={(e) => handleDraftChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onCompositionStart={() => {
+                composingRef.current = true;
+              }}
+              onCompositionEnd={(e) => {
+                composingRef.current = false;
+                // 変換確定後の文字列を改めて見る。ブラウザによってcompositionendと
+                // 最後のchangeの順序が違うため、両方で同じ判定を通す。
+                commitOnSeparator(e.currentTarget.value);
+              }}
+              onBlur={() => commitDraft(draft)}
+              placeholder="食材を追加"
+              aria-label="食材を追加"
+              enterKeyHint="done"
+            />
+          </div>
+        </li>
+      </ul>
 
       {suggestions.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-3">
-          <span className="text-[14px] text-[rgba(32,30,29,.5)]">よく使う:</span>
+        <ul className="ck-list" aria-label="よく使う食材">
           {suggestions.map((item) => (
-            <button
-              key={item}
-              type="button"
-              // 入力途中で候補をタップしたとき、blurでの確定→候補列の組み替えが
-              // タップの途中で起きて別の候補に化けるのを防ぐ(blurさせない)。
-              // 入力中の文字列はそのまま残す。
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => addTokens(item)}
-              className="ck-tag ck-chip ck-chip-tight px-2.5 py-[7px]"
-              style={{
-                border: "1px solid var(--color-neutral-500)",
-                color: "var(--color-neutral-700)",
-              }}
-            >
-              + {item}
-            </button>
+            <li key={item}>
+              <button
+                type="button"
+                // 入力途中で候補をタップしたとき、blurでの確定→候補列の組み替えが
+                // タップの途中で起きて別の候補に化けるのを防ぐ(blurさせない)。
+                // 入力中の文字列はそのまま残す。
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => addTokens(item)}
+                className="ck-row text-accent"
+              >
+                <PlusCircle size={22} weight="fill" className="-ml-0.5 flex-none text-[var(--sys-green)]" />
+                {item}
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

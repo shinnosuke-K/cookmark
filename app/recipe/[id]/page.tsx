@@ -1,24 +1,18 @@
 "use client";
 
-import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
-import { ArrowsClockwise } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
-import { ArrowUUpLeft } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
-import { InstagramLogo } from "@phosphor-icons/react/dist/csr/InstagramLogo";
-import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { CategoryChips } from "@/components/CategoryChips";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CookedSheet } from "@/components/CookedSheet";
-import { AmountList } from "@/components/AmountList";
 import { IngredientInput } from "@/components/IngredientInput";
 import { InstagramEmbed } from "@/components/InstagramEmbed";
-import { StatusBadge, VERDICT_STYLE, verdictChipStyle } from "@/components/VerdictBadge";
+import { OptionPicker, PushScreen, ValueRow } from "@/components/ios";
 import { useToast } from "@/components/Toast";
 import { useBoardMembers } from "@/lib/recipes";
 import { useMyMember } from "@/lib/board";
+import { categoryOptions } from "@/lib/categories";
 import type { RecipeCategory, RecipeVerdict } from "@/lib/database.types";
 import {
   joinIngredients,
@@ -32,6 +26,42 @@ import {
   useRevertRecipeToTodo,
   useUpdateRecipe,
 } from "@/lib/recipes";
+import { VERDICT_OPTIONS, verdictText } from "@/lib/verdict";
+
+/** 編集画面からプッシュして開く下位ページ。 */
+type SubPage =
+  | "category"
+  | "verdict"
+  | "ingredients"
+  | "memo"
+  | "instagram";
+
+/**
+ * 調理中に見る、食材・調味料の詰めた一覧。2列に並べても読めるよう行を低くし、
+ * 名前は折り返して全部見せ、分量は右に本文と同じ濃さで出す。
+ */
+function CompactAmounts({
+  label,
+  items,
+}: {
+  label: string;
+  items: { name: string; amount?: string | null }[];
+}) {
+  if (items.length === 0) return <div />;
+  return (
+    <ul className="ck-list !rounded-[20px] py-2" aria-label={label}>
+      {items.map((item, index) => (
+        <li
+          key={index}
+          className="flex items-baseline gap-2 px-3 py-1 text-[15px] leading-[1.3]"
+        >
+          <span className="min-w-0 flex-1 text-text-2">{item.name}</span>
+          {item.amount && <span className="flex-none font-semibold">{item.amount}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function RecipeDetailPage() {
   const toast = useToast();
@@ -62,6 +92,8 @@ export default function RecipeDetailPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cookedSheetOpen, setCookedSheetOpen] = useState(false);
   const [revertConfirmOpen, setRevertConfirmOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [subPage, setSubPage] = useState<SubPage | null>(null);
 
   // recipeが読み込まれた/切り替わった、またはフォーム未編集のまま新しいデータが
   // 届いたタイミングで編集フォームの初期値をセットする。
@@ -203,239 +235,279 @@ export default function RecipeDetailPage() {
   const subtitle = [
     recipe.author_handle ? `@${recipe.author_handle}` : null,
     adderName ? `${adderName}が追加` : null,
+    recipe.status === "cooked" ? `${recipe.cook_count}回作った` : "未挑戦",
   ]
     .filter(Boolean)
     .join(" ・ ");
 
   const busy = updateRecipe.isPending;
-  const amountItems = pickIngredientAmounts(ingredients, recipe.ingredient_amounts) ?? [];
+  const cooked = recipe.status === "cooked";
   const seasonings = recipe.seasonings ?? [];
+  const instructions = recipe.instructions ?? [];
+  const closeSubPage = () => setSubPage(null);
+  const BACK = "戻る";
+
+  const amountOf = new Map(
+    (recipe.ingredient_amounts ?? []).map((item) => [item.name, item.amount]),
+  );
+  const ingredientItems = ingredients.map((name) => ({ name, amount: amountOf.get(name) }));
+  const hasCookingInfo =
+    ingredientItems.length > 0 || seasonings.length > 0 || instructions.length > 0;
 
   return (
     <div className="ck-screen">
-      <button
-        type="button"
-        onClick={handleBack}
-        className="flex min-h-11 w-fit items-center gap-1 text-[14px] text-accent"
+      <div className="ck-navbar pb-1.5">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="ck-barbtn ck-barbtn-icon justify-self-start"
+          aria-label="戻る"
+        >
+          <CaretLeft size={20} weight="bold" />
+        </button>
+        <span className="ck-navbar-title">{title}</span>
+        <button
+          type="button"
+          onClick={() => setEditOpen(true)}
+          className="ck-barbtn justify-self-end"
+        >
+          編集
+        </button>
+      </div>
+
+      {/* この画面を見ながら調理するので、食材・調味料・作り方をプッシュ遷移なしで
+          1画面に並べる。タイトルやカテゴリなどの編集は「編集」の先にまとめる。 */}
+      <div
+        className="flex flex-col gap-3 pt-1"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 86px)" }}
       >
-        <CaretLeft size={16} weight="duotone" />
-        戻る
-      </button>
+        {(ingredientItems.length > 0 || seasonings.length > 0) && (
+          <div className="grid grid-cols-2 items-start gap-2">
+            <CompactAmounts label="食材" items={ingredientItems} />
+            <CompactAmounts label="調味料" items={seasonings} />
+          </div>
+        )}
 
-      <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.015em]">
-        {recipe.title}
-      </h1>
+        {instructions.length > 0 && (
+          <ol className="ck-list !rounded-[20px] py-2" aria-label="作り方">
+            {instructions.map((step, index) => (
+              <li key={index} className="flex items-baseline gap-2 px-3 py-1 text-[15px] leading-[1.35]">
+                <span className="w-4 flex-none text-right text-text-2 tabular-nums">
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">{step}</span>
+              </li>
+            ))}
+          </ol>
+        )}
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-        {subtitle && <span className="ck-meta">{subtitle}</span>}
-        <StatusBadge status={recipe.status} verdict={recipe.verdict} />
-        {recipe.status === "cooked" ? (
-          <>
-            <span className="ck-meta text-[14px]">{recipe.cook_count}回作った</span>
-            <button
-              type="button"
-              onClick={handleCookAgain}
-              disabled={cookAgain.isPending}
-              className="ck-btn ck-btn-primary ck-pill min-h-11 px-4 text-[14px]"
-            >
-              <ArrowsClockwise size={16} weight="duotone" />
-              また作った!
-            </button>
-          </>
+        {!hasCookingInfo && (
+          <p className="ck-meta py-10 text-center">食材と作り方はまだありません</p>
+        )}
+      </div>
+
+      {/* 主ボタンは下に固定する。作ったあとは、次に記録される回数を添える */}
+      <div className="ck-bottombar bottom-0" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 16px)" }}>
+        {cooked ? (
+          <button
+            type="button"
+            onClick={handleCookAgain}
+            disabled={cookAgain.isPending}
+            className="ck-btn ck-btn-primary"
+          >
+            また作った!({recipe.cook_count + 1}回目)
+          </button>
         ) : (
           // 今夜どうする→詳細と来た流れで、ホームに戻って行を探さずにここで作ったにできる
           <button
             type="button"
             onClick={() => setCookedSheetOpen(true)}
-            className="ck-btn ck-btn-primary ck-pill min-h-11 px-4 text-[14px]"
+            className="ck-btn ck-btn-primary"
           >
             作った!
           </button>
         )}
       </div>
 
-      {/* 写真はリストのサムネイル専用。詳細画面ではembedのみ表示する。
-          投稿がある場合は縦に十分な高さを取り、iframe内で投稿全体をスクロールできる */}
-      <div className="mt-4">
-        <div
-          className={`relative flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-md bg-surface text-[#7d7979] ${
-            recipe.post_shortcode ? "h-[60vh] max-h-[600px]" : "h-[130px]"
-          }`}
+      {editOpen && (
+        <PushScreen
+          title="編集"
+          backLabel={BACK}
+          // 下位ページが開いている間のEscapeは、下位ページだけを閉じる
+          onBack={() => {
+            if (!subPage) setEditOpen(false);
+          }}
+          trailing={
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={busy || !dirty}
+              className="ck-barbtn ck-barbtn-prominent"
+            >
+              {busy ? "保存中..." : "保存"}
+            </button>
+          }
         >
-          <InstagramLogo size={28} weight="duotone" />
-          <span className="font-mono text-[14px]">Instagram投稿</span>
-          {recipe.post_shortcode && (
-            <InstagramEmbed
-              shortcode={recipe.post_shortcode}
-              className="absolute inset-0"
-            />
-          )}
-        </div>
-      </div>
-
-      {recipe.instagram_url && (
-        <a
-          href={recipe.instagram_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-11 w-fit items-center gap-1.5 text-[15px] text-accent"
-        >
-          <ArrowSquareOut size={18} weight="duotone" />
-          Instagramで開く
-        </a>
-      )}
-
-      <div
-        className="mt-3.5 flex flex-col gap-3"
-        style={{ paddingBottom: "calc(var(--tabbar-h) + 24px)" }}
-      >
-        <div>
-          <label className="ck-label" htmlFor="detail-title">
-            タイトル
-          </label>
-          <input
-            id="detail-title"
-            className="ck-input min-h-11"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setDirty(true);
-            }}
-          />
-        </div>
-
-        <div>
-          <span className="ck-label">カテゴリ</span>
-          <CategoryChips
-            label="カテゴリ"
-            value={category}
-            onChange={(next) => {
-              setCategory(next);
-              setDirty(true);
-            }}
-          />
-        </div>
-
-        {recipe.status === "cooked" && (
-          <div>
-            <span className="ck-label">評価</span>
-            <div className="flex gap-2" role="group" aria-label="評価">
-              {(["repeat", "meh"] as const).map((v) => {
-                const { label, Icon } = VERDICT_STYLE[v];
-                const selected = verdict === v;
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setVerdict((prev) => (prev === v ? null : v));
+          <div className="flex flex-col gap-5">
+            <div>
+              <div className="ck-list">
+                <div className="ck-row">
+                  <input
+                    className="ck-field font-semibold"
+                    value={title}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
                       setDirty(true);
                     }}
-                    className="ck-tag ck-chip px-3.5 py-1.5"
-                    style={verdictChipStyle(v, selected)}
-                  >
-                    <Icon size={15} weight="duotone" />
-                    {label}
-                  </button>
-                );
-              })}
+                    placeholder="タイトル"
+                    aria-label="タイトル"
+                  />
+                </div>
+                <ValueRow
+                  label="カテゴリ"
+                  value={category}
+                  onClick={() => setSubPage("category")}
+                />
+                {cooked && (
+                  <ValueRow
+                    label="評価"
+                    value={verdictText(verdict)}
+                    onClick={() => setSubPage("verdict")}
+                  />
+                )}
+              </div>
+              <p className="ck-footnote">{subtitle}</p>
+            </div>
+
+            <div className="ck-list">
+              <ValueRow
+                label="食材"
+                value={ingredients.join("、")}
+                onClick={() => setSubPage("ingredients")}
+              />
+              <ValueRow
+                label="メモ"
+                value={memo.split("\n")[0]}
+                onClick={() => setSubPage("memo")}
+              />
+              {recipe.post_shortcode && (
+                <ValueRow
+                  label="Instagramの投稿"
+                  value=""
+                  placeholder=""
+                  onClick={() => setSubPage("instagram")}
+                />
+              )}
+            </div>
+
+            <div className="ck-list">
+              {cooked && (
+                <button
+                  type="button"
+                  onClick={handleRevertTap}
+                  disabled={revert.isPending}
+                  className="ck-row text-accent disabled:opacity-40"
+                >
+                  未挑戦に戻す
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(true)}
+                disabled={deleteRecipe.isPending}
+                className="ck-row text-danger disabled:opacity-40"
+              >
+                レシピを削除
+              </button>
             </div>
           </div>
-        )}
+        </PushScreen>
+      )}
 
-        <div>
-          <label className="ck-label" htmlFor="detail-ingredients">
-            食材
-          </label>
+      {subPage === "category" && (
+        <OptionPicker
+          title="カテゴリ"
+          backLabel={BACK}
+          options={categoryOptions("なし")}
+          value={category}
+          onSelect={(next) => {
+            setCategory(next);
+            setDirty(true);
+          }}
+          onBack={closeSubPage}
+        />
+      )}
+
+      {subPage === "verdict" && (
+        <OptionPicker
+          title="評価"
+          backLabel={BACK}
+          options={VERDICT_OPTIONS}
+          value={verdict}
+          onSelect={(next) => {
+            setVerdict(next);
+            setDirty(true);
+          }}
+          onBack={closeSubPage}
+        />
+      )}
+
+      {subPage === "ingredients" && (
+        <PushScreen title="食材" backLabel={BACK} onBack={closeSubPage}>
           <IngredientInput
             boardId={recipe.board_id}
             value={ingredients}
+            amounts={recipe.ingredient_amounts}
             onChange={(next) => {
               setIngredients(next);
               setDirty(true);
             }}
             inputId="detail-ingredients"
           />
-        </div>
+        </PushScreen>
+      )}
 
-        {/* 分量はチップに混ぜず、調味料と横に並べて読み取り専用で出す(チップを消すとその行も消える)。 */}
-        {(amountItems.length > 0 || seasonings.length > 0) && (
-          <div className="grid grid-cols-2 gap-x-4">
-            {amountItems.length > 0 && (
-              <div>
-                <span className="ck-label">分量</span>
-                <AmountList items={amountItems} />
-              </div>
-            )}
-            {seasonings.length > 0 && (
-              <div>
-                <span className="ck-label">調味料</span>
-                <AmountList items={seasonings} />
-              </div>
-            )}
+      {subPage === "memo" && (
+        <PushScreen title="メモ" backLabel={BACK} onBack={closeSubPage}>
+          <div className="ck-list flex flex-1 flex-col">
+            <textarea
+              className="min-h-[50dvh] flex-1 resize-none bg-transparent px-4 py-3 text-[17px] leading-[1.4]"
+              value={memo}
+              onChange={(e) => {
+                setMemo(e.target.value);
+                setDirty(true);
+              }}
+              placeholder="味付けのメモなど"
+              aria-label="メモ"
+            />
           </div>
-        )}
+        </PushScreen>
+      )}
 
-        {recipe.instructions && recipe.instructions.length > 0 && (
-          <div>
-            <span className="ck-label">作り方</span>
-            <ol className="list-decimal space-y-1.5 pl-6 text-[15px] leading-relaxed marker:text-[rgba(32,30,29,.5)]">
-              {recipe.instructions.map((step, index) => (
-                <li key={index}>{step}</li>
-              ))}
-            </ol>
+      {subPage === "instagram" && recipe.post_shortcode && (
+        <PushScreen
+          title="Instagramの投稿"
+          backLabel={BACK}
+          onBack={closeSubPage}
+          trailing={
+            recipe.instagram_url && (
+              <a
+                href={recipe.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ck-barbtn"
+              >
+                開く
+              </a>
+            )
+          }
+        >
+          {/* embedはこのページを開いたときに初めて読み込む。iframe内で投稿全体をスクロールできる */}
+          <div className="relative min-h-[70dvh] flex-1 overflow-hidden rounded-[26px] bg-cell">
+            <InstagramEmbed shortcode={recipe.post_shortcode} className="absolute inset-0" />
           </div>
-        )}
-
-        <div>
-          <label className="ck-label" htmlFor="detail-memo">
-            メモ
-          </label>
-          <textarea
-            id="detail-memo"
-            className="ck-input min-h-14"
-            value={memo}
-            onChange={(e) => {
-              setMemo(e.target.value);
-              setDirty(true);
-            }}
-            placeholder="味付けのメモなど"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={busy}
-          className="ck-btn ck-btn-primary min-h-[52px] w-full text-[16px]"
-        >
-          {busy ? "保存中..." : "保存する"}
-        </button>
-
-        {recipe.status === "cooked" && (
-          <button
-            type="button"
-            onClick={handleRevertTap}
-            disabled={revert.isPending}
-            className="ck-btn ck-btn-ghost min-h-11 w-full text-[15px]"
-          >
-            <ArrowUUpLeft size={18} weight="duotone" />
-            未挑戦に戻す
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
-          disabled={deleteRecipe.isPending}
-          className="ck-btn ck-btn-ghost min-h-11 w-full text-[15px]"
-          style={{ color: "var(--color-accent-2-700)" }}
-        >
-          <Trash size={18} weight="duotone" />
-          削除する
-        </button>
-      </div>
+        </PushScreen>
+      )}
 
       {cookedSheetOpen && (
         <CookedSheet recipe={recipe} onClose={() => setCookedSheetOpen(false)} />
@@ -458,7 +530,7 @@ export default function RecipeDetailPage() {
         <ConfirmDialog
           title="このレシピを削除しますか?"
           body="元に戻せません"
-          confirmLabel="削除する"
+          confirmLabel="削除"
           isPending={deleteRecipe.isPending}
           onConfirm={handleDelete}
           onCancel={() => setConfirmOpen(false)}
