@@ -12,6 +12,7 @@ import { OptionPicker, PushScreen, ValueRow } from "@/components/ios";
 import { useToast } from "@/components/Toast";
 import { useBoardMembers } from "@/lib/recipes";
 import { useMyMember } from "@/lib/board";
+import { usePhotoUrl } from "@/lib/photos";
 import { categoryOptions } from "@/lib/categories";
 import type { RecipeCategory, RecipeVerdict } from "@/lib/database.types";
 import {
@@ -70,6 +71,7 @@ export default function RecipeDetailPage() {
   const { data: recipe, isPending } = useRecipe(params.id);
   const { data: member } = useMyMember();
   const { data: members } = useBoardMembers(member?.board_id);
+  const { data: photoUrl } = usePhotoUrl(recipe?.photo_path);
   const updateRecipe = useUpdateRecipe();
   const deleteRecipe = useDeleteRecipe();
   const cookAgain = useCookAgain();
@@ -281,6 +283,18 @@ export default function RecipeDetailPage() {
         className="flex flex-col gap-3 pt-1"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 86px)" }}
       >
+        {/* 料理の写真は横長に切り抜いて、下の食材と作り方が1画面に残るようにする。
+            写真が無いレシピでは場所を取らない */}
+        {photoUrl && (
+          // 署名付きURLは1時間で失効するためnext/imageの最適化には載せない
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photoUrl}
+            alt=""
+            className="aspect-[3/2] w-full rounded-[20px] object-cover"
+          />
+        )}
+
         {(ingredientItems.length > 0 || seasonings.length > 0) && (
           <div className="grid grid-cols-2 items-start gap-2">
             <CompactAmounts label="食材" items={ingredientItems} />
