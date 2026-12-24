@@ -102,7 +102,7 @@ create table recipes (
   - invite_tokenをRLSポリシーに直接使わない(参加処理を関数に閉じることで漏れを防ぐ)
 - ボードの新規作成は閉じてある。RPC `create_board(name text)` は残っているが authenticated からも EXECUTE を剥奪済みで、アプリに作成の導線は無い(匿名認証は誰でもサインインできるので、開けておくと第三者が自分のボードを作ってメンバーになり、`/api/og` と写真のアップロードを使えてしまう)。メンバーになれるのは招待URLを知っている人だけ。招待なしで開いた人には「招待URLから参加してください」の案内だけを出す
 - 招待URLの再発行はRPC `rotate_invite_token()`(呼び出し元の所属ボードのトークンを差し替える)
-- これらのRPCは PUBLIC / anon から EXECUTE を剥奪し authenticated のみに許可する。例外は `is_board_member` で、RLSポリシー評価に使われるため anon にも実行を許可している(未サインインには false を返すだけ)
+- `join_board` と `rotate_invite_token` は PUBLIC / anon から EXECUTE を剥奪し authenticated のみに許可する。例外は `is_board_member` で、RLSポリシー評価に使われるため anon にも実行を許可している(未サインインには false を返すだけ)
 
 ## 画面構成
 
@@ -165,7 +165,7 @@ components/
 
 ## 無料枠の運用上の注意
 
-- Supabase無料枠は1週間非アクティブでプロジェクトが一時停止する。GitHub Actionsのcronで週2回程度、ヘルスチェック用のselectを実行するワークフローを追加する
+- Supabase無料枠は1週間非アクティブでプロジェクトが一時停止する。`.github/workflows/keepalive.yml` が1日2回、3テーブルへSELECTを送って停止を防ぐ(週2回・1本ずつでは防げなかった)
 - 写真は必ずクライアント側で圧縮してからStorageへアップロード(無料枠1GBの節約)
 - Vercel無料枠は非商用利用のみ(私用アプリなので問題なし)
 
