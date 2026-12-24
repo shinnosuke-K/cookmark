@@ -372,13 +372,23 @@
     display: flex;
     flex: 1;
     min-width: 0;
-    gap: 2px;
     height: 62px;
     padding: 4px;
     border-radius: 99px;
     background: var(--sys-material);
     box-shadow: var(--sys-material-shadow);
     backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  /* タブを並べる面。選択の地を運ぶレンズ(GlassLens)の置き場でもある */
+  .ck-tablist {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    border-radius: 99px;
   }
 
   /* タブバーの横に並べる丸いボタン(検索・検索を閉じる) */
@@ -428,6 +438,19 @@
   }
 
   .ck-tab {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    border-radius: 99px;
+    color: var(--sys-label);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .ck-tab-content {
+    position: relative;
+    z-index: 20;
     display: flex;
     flex: 1;
     min-width: 0;
@@ -435,16 +458,27 @@
     align-items: center;
     justify-content: center;
     gap: 1px;
-    border-radius: 99px;
-    color: var(--sys-label);
-    font-size: 10px;
-    font-weight: 500;
   }
 
-  /* 選択中のタブは、カプセル形の地とティント色で示す */
-  .ck-tab[aria-current="page"] {
+  /* 選択中のタブは、カプセル形の地とティント色で示す。地はガラスのレンズが動いている間だけ
+     隠し(レンズが代わりに描く)、文字色もその間は未選択の色に戻す(レンズ越しに読めるように) */
+  .ck-tab-highlight {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
     background: var(--sys-fill);
+  }
+
+  [data-glass-moving] .ck-tab-highlight {
+    opacity: 0;
+  }
+
+  .ck-tab[aria-current="page"] {
     color: var(--sys-tint);
+  }
+
+  [data-glass-traveling] .ck-tab[aria-current="page"] {
+    color: var(--sys-label);
   }
 
   /* スイッチ(64×28、つまみは横長のカプセル)。ONはシステムの緑 */

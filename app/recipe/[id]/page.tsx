@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -253,19 +254,23 @@ export default function RecipeDetailPage() {
     <div className="ck-screen">
       <div className="ck-navbar pb-1.5">
         <button
+          data-glass-host=""
           type="button"
           onClick={handleBack}
           className="ck-barbtn ck-barbtn-icon justify-self-start"
           aria-label="戻る"
         >
+          <Glass />
           <CaretLeft size={20} weight="bold" />
         </button>
         <span className="ck-navbar-title">{title}</span>
         <button
+          data-glass-host=""
           type="button"
           onClick={() => setEditOpen(true)}
           className="ck-barbtn justify-self-end"
         >
+          <Glass />
           編集
         </button>
       </div>
@@ -334,20 +339,24 @@ export default function RecipeDetailPage() {
       <div className="ck-bottombar bottom-0" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 16px)" }}>
         {cooked ? (
           <button
+            data-glass-host=""
             type="button"
             onClick={handleCookAgain}
             disabled={cookAgain.isPending}
             className="ck-btn ck-btn-primary"
           >
+            <Glass tinted />
             また作った!({recipe.cook_count + 1}回目)
           </button>
         ) : (
           // 今夜どうする→詳細と来た流れで、ホームに戻って行を探さずにここで作ったにできる
           <button
+            data-glass-host=""
             type="button"
             onClick={() => setCookedSheetOpen(true)}
             className="ck-btn ck-btn-primary"
           >
+            <Glass tinted />
             作った!
           </button>
         )}
@@ -363,11 +372,13 @@ export default function RecipeDetailPage() {
           }}
           trailing={
             <button
+              data-glass-host=""
               type="button"
               onClick={handleSave}
               disabled={busy || !dirty}
               className="ck-barbtn ck-barbtn-prominent"
             >
+              <Glass tinted />
               {busy ? "保存中..." : "保存"}
             </button>
           }
@@ -516,11 +527,13 @@ export default function RecipeDetailPage() {
           trailing={
             recipe.instagram_url && (
               <a
+                data-glass-host=""
                 href={recipe.instagram_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ck-barbtn"
               >
+                <Glass />
                 開く
               </a>
             )

@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Chevron } from "./ios";
@@ -132,11 +133,13 @@ export function CookedSheet({ recipe, onClose }: CookedSheetProps) {
       footer={
         <div className="flex flex-col gap-2">
           <button
+            data-glass-host=""
             type="button"
             disabled={busy}
             onClick={() => handleChoice("repeat")}
             className="ck-btn ck-btn-primary"
           >
+            <Glass tinted />
             リピート確定
           </button>
           <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AmountList } from "./AmountList";
@@ -278,11 +279,13 @@ export function AddRecipeForm({
       onClose={onClose}
       footer={
         <button
+          data-glass-host=""
           type="button"
           onClick={handleSubmit}
           disabled={addRecipe.isPending}
           className="ck-btn ck-btn-primary"
         >
+          <Glass tinted />
           {addRecipe.isPending ? "追加中..." : duplicate ? "それでも追加" : "追加"}
         </button>
       }

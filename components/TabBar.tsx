@@ -9,6 +9,8 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import type { Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Glass } from "@/components/Glass";
+import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import { useKeyboardInset, useSearch } from "@/lib/search";
 
 const TABS: { href: string; label: string; icon: Icon }[] = [
@@ -23,7 +25,9 @@ const SEARCHABLE = ["/", "/archive"];
 
 /**
  * 画面下部に浮かせるカプセル形のタブバー。選択中のタブはカプセル形の地とティント色の
- * 塗りアイコンで示す。地は半透明の無地で、ガラス調の表現は描かない(app/globals.css)。
+ * 塗りアイコンで示す。タブを切り替えると、選択の地が Liquid Glass UI のレンズ
+ * (components/liquid-glass、WebGL2)になって次のタブへ滑る。WebGL2 が使えない端末や
+ * 「視差効果を減らす」設定では、地がそのまま切り替わる。
  * 一覧画面では右に丸い検索ボタンを並べ、押すとタブバーが検索欄と閉じるボタンに替わる。
  */
 export function TabBar() {
@@ -42,7 +46,8 @@ export function TabBar() {
         // キーボードが出ている間は、その上端のすぐ上まで持ち上げる
         style={keyboardInset > 0 ? { bottom: keyboardInset + 8 } : undefined}
       >
-        <div className="ck-bottomsearch">
+        <div data-glass-host="" className="ck-bottomsearch">
+          <Glass still />
           <MagnifyingGlass size={18} className="flex-none text-text-2" />
           <input
             value={search.keyword}
@@ -56,43 +61,63 @@ export function TabBar() {
         </div>
         <button
           type="button"
+          data-glass-host=""
           className="ck-roundbtn"
           aria-label="検索を閉じる"
           onClick={() => search.setOpen(false)}
         >
+          <Glass />
           <X size={20} weight="bold" />
         </button>
       </div>
     );
   }
 
+  const activeHref =
+    TABS.find((tab) =>
+      tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href),
+    )?.href ?? null;
+
   return (
     <div className="ck-tabbar-wrap">
-      <nav className="ck-tabbar">
-        {TABS.map((tab) => {
-          const active =
-            tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
-          const TabIcon = tab.icon;
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={active ? "page" : undefined}
-              className="ck-tab"
-            >
-              <TabIcon size={24} weight={active ? "fill" : "regular"} />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
+      <nav data-glass-host="" className="ck-tabbar">
+        <Glass still />
+        {/* レンズは role="tab" の要素と data-glass-highlight の地を目印に動く */}
+        <div role="tablist" data-glass-host="" className="ck-tablist">
+          <GlassLens value={activeHref} />
+          {TABS.map((tab) => {
+            const active = tab.href === activeHref;
+            const TabIcon = tab.icon;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                role="tab"
+                aria-selected={active}
+                aria-current={active ? "page" : undefined}
+                className="ck-tab"
+              >
+                {active && (
+                  <span aria-hidden data-glass-highlight="" className="ck-tab-highlight" />
+                )}
+                <span className="ck-tab-content">
+                  <TabIcon size={24} weight={active ? "fill" : "regular"} />
+                  <span>{tab.label}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
       {SEARCHABLE.includes(pathname) && (
         <button
           type="button"
+          data-glass-host=""
           className="ck-roundbtn"
           aria-label="検索"
           onClick={() => search.setOpen(true)}
         >
+          <Glass />
           <MagnifyingGlass size={22} weight="bold" />
         </button>
       )}

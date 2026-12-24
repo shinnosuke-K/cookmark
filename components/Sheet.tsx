@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -61,11 +62,13 @@ export function Sheet({
       >
         <div className="ck-navbar flex-none px-4 pt-4">
           <button
+            data-glass-host=""
             type="button"
             className="ck-barbtn ck-barbtn-icon justify-self-start"
             aria-label={closeLabel}
             onClick={onClose}
           >
+            <Glass />
             <X size={20} weight="bold" />
           </button>
           <span className="ck-navbar-title">{label}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import { EnvelopeOpen } from "@phosphor-icons/react/dist/csr/EnvelopeOpen";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -70,10 +71,12 @@ export function JoinScreen({ inviteToken }: JoinScreenProps) {
           </div>
         </div>
         <button
+          data-glass-host=""
           type="submit"
           disabled={joinBoard.isPending}
           className="ck-btn ck-btn-primary mt-6"
         >
+          <Glass tinted />
           {joinBoard.isPending ? "参加中..." : "参加する"}
         </button>
       </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Chevron, SwitchRow } from "@/components/ios";
@@ -118,7 +119,8 @@ export default function TonightPage() {
           </div>
 
           <div className="ck-bottombar" style={{ bottom: "var(--tabbar-h)" }}>
-            <button type="button" onClick={handleReroll} className="ck-btn ck-btn-primary">
+            <button type="button" onClick={handleReroll} data-glass-host="" className="ck-btn ck-btn-primary">
+              <Glass tinted />
               別のにする
             </button>
           </div>

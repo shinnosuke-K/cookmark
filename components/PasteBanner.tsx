@@ -2,6 +2,7 @@
 
 import { extractAuthorHandle, parseInstagramUrl } from "@/lib/instagram";
 import type { AddRecipeFormInitial } from "./AddRecipeForm";
+import { Glass } from "./Glass";
 
 interface PasteBannerProps {
   onOpen: (initial: AddRecipeFormInitial) => void;
@@ -31,7 +32,8 @@ export function PasteBanner({ onOpen }: PasteBannerProps) {
 
   return (
     <div className="ck-bottombar" style={{ bottom: "var(--tabbar-h)" }}>
-      <button type="button" onClick={handleTap} className="ck-btn ck-btn-primary">
+      <button type="button" data-glass-host="" onClick={handleTap} className="ck-btn ck-btn-primary">
+        <Glass tinted />
         貼り付けて追加
       </button>
     </div>

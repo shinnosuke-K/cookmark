@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/components/Glass";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
@@ -107,11 +108,13 @@ export function PushScreen({
     >
       <div className="ck-navbar sticky top-0 z-10 bg-bg px-4 py-1.5">
         <button
+          data-glass-host=""
           type="button"
           className="ck-barbtn ck-barbtn-icon justify-self-start"
           aria-label={backLabel}
           onClick={onBack}
         >
+          <Glass />
           <CaretLeft size={20} weight="bold" />
         </button>
         <span className="ck-navbar-title">{title}</span>
