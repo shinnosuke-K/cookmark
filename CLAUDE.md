@@ -38,7 +38,7 @@ InstagramのDMでレシピを送り合うと「どれを作ったか/まだか�
 | 画像圧縮 | browser-image-compression | アップロード前に長辺1200px / quality 0.8 に圧縮 |
 | レシピ情報の構造化 | Claude API (@anthropic-ai/sdk) | `claude-haiku-5-5`。`/api/og` の中からのみ呼ぶ。認証は本番がWorkload Identity Federation(Vercelが発行するOIDCトークンを `@vercel/oidc` で取得し、Anthropicの短命トークンに交換)、ローカル開発が `.env.local` の `ANTHROPIC_API_KEY` |
 
-APIルート(Route Handler)は原則不要。例外はInstagram取得プロキシ `/api/og` と画像プロキシ `/api/og/image`(実装済み。ベストエフォート機能で、同一オリジン以外からの呼び出しは403)。どちらもボードのメンバー限定で、リクエストのアクセストークンでメンバーと確認できなければ401を返す(`app/api/og/board-member.ts`)。同一オリジン検査はヘッダーの偽装で通るため、Instagramへの中継と従量課金のClaude呼び出しを第三者に使わせないための本当のゲートはこちら。VercelにはClaudeのAPIキーを置かない。本番は `ANTHROPIC_FEDERATION_RULE_ID` / `ANTHROPIC_ORGANIZATION_ID`(と任意で `ANTHROPIC_SERVICE_ACCOUNT_ID` / `ANTHROPIC_WORKSPACE_ID`)をProduction環境にだけ設定し、Anthropic側のフェデレーションルールで「このプロジェクトのproduction環境」のトークンだけを受け付ける(プレビューデプロイからは交換できない)。依存パッケージは `package-lock.json` をコミットして固定する(サーバーがAPIキーを持つため、ビルドごとに未確認の新しい版を取り込まない)。
+APIルート(Route Handler)は原則不要。例外はInstagram取得プロキシ `/api/og` と画像プロキシ `/api/og/image`(実装済み。ベストエフォート機能で、同一オリジン以外からの呼び出しは403)。どちらもボードのメンバー限定で、リクエストのアクセストークンでメンバーと確認できなければ401を返す(`app/api/og/board-member.ts`)。同一オリジン検査はヘッダーの偽装で通るため、Instagramへの中継と従量課金のClaude呼び出しを第三者に使わせないための本当のゲートはこちら。VercelにはClaudeのAPIキーを置かない。本番は `ANTHROPIC_FEDERATION_RULE_ID` / `ANTHROPIC_ORGANIZATION_ID`(と任意で `ANTHROPIC_SERVICE_ACCOUNT_ID` / `ANTHROPIC_WORKSPACE_ID`)をProduction環境にだけ設定し、Anthropic側のフェデレーションルールで「このプロジェクトのproduction環境」のトークンだけを受け付ける(プレビューデプロイからは交換できない)。依存パッケージは `package-lock.json` をコミットして固定する(サーバーがClaude APIの認証情報を扱うため、ビルドごとに未確認の新しい版を取り込まない)。
 
 ## データモデル
 
@@ -144,7 +144,7 @@ components/
 
 **Meta公式のoEmbed APIは使わない**(アプリ審査が必要で個人利用に見合わない)。
 
-- **表示**: 詳細画面でのみ `https://www.instagram.com/p/{shortcode}/embed/captioned/` をiframeで遅延ロード。リスト画面ではiframeを使わない(重いため)。リストのサムネイルは、ユーザーがアップした写真があればそれを表示、なければプレースホルダー
+- **表示**: 詳細画面でのみ `https://www.instagram.com/p/{shortcode}/embed/captioned/` をiframeで遅延ロード。リスト画面ではiframeを使わない(重いため)。リストのサムネイルは、写真(自動取得した画像、またはユーザーがアップしたもの)があればそれを表示、なければプレースホルダー
 - **URL解析**: 貼り付けテキストから `instagram\.com\/(p|reel|reels)\/([\w-]+)` でshortcodeを抽出。クエリパラメータや共有用の余分な文字列は除去
 - **自動取得**: 追加時に `/api/og`(embed/captionedページのサーバー側解析)でタイトル・投稿者・キャプション・画像をベストエフォートで取得する。続けてキャプションをClaudeに渡し、料理名・カテゴリ・食材と分量・調味料と分量・作り方を構造化する(応答では食材も調味料も同じ `{name, amount}` の配列で返し、分量の記載が無ければ amount は空文字)(出力はJSONスキーマで固定し、ツールは持たせない)。追加シートでは食材を手入力させず、自動取得した食材は「食材」の行に名前だけ出し、プッシュ遷移先で分量つきの読み取り専用の一覧を見せる(食材の手入力・削除は詳細画面の編集で行う)。食材の編集は詳細の「編集」→「食材」のページで行い、1行1項目のリストで左に削除ボタンと名前、右に分量を出す(分量は手入力・編集できず、食材を消すとその分量も消える)。調味料と分量は食材とは別に保存し(検索や「よく使う」候補に混ぜないため)、詳細画面に読み取り専用で表示する。作り方は手順の文字列の配列で保存し(順番は配列の並びで表し、番号は持たせない)、詳細画面に番号付きリストとして読み取り専用で表示する(キャプションに作り方が無ければ空配列が返り、保存しない)。タイトル/投稿者/カテゴリは未入力の間だけ事前入力し、キャプションはメモへ、画像は圧縮してサムネイルとして自動添付する。URL欄への手入力・貼り付けでも600msデバウンスで取得が走る
 - **フォールバック**: 解析失敗・自動取得失敗・embed表示失敗はエラーにせず、タイトル手入力のフォームに自然に流す。Claudeでの構造化が認証の失敗を含めて失敗・タイムアウト(8秒)した場合は、正規表現で得た結果(キャプション1行目をタイトルにする)をそのまま返す。**自動取得はベストエフォート、手動が常に効く**
@@ -171,7 +171,7 @@ components/
 
 ## 実装状況
 
-初期実装(土台〜PWA化)は完了し、本番稼働中(Vercel + Supabase、夫婦で実利用)。UIはその後 Broadsheet デザインを経て、iOS標準に寄せたデザインへ作り直した。機能追加時は feature ブランチ → レビュー → main へマージ → push(スキーマ変更は `supabase db push` も)の流れで進める。
+初期実装(土台〜PWA化)は完了し、本番稼働中(Vercel + Supabase、夫婦で実利用)。機能追加時は feature ブランチ → レビュー → main へマージ → push(スキーマ変更は `supabase db push` も)の流れで進める。
 
 CI は GitHub Actions のワークフロー定義そのものを検査する(actionlint / ghalint / zizmor と、`gh actions-lock --verify` による lockfile 検証)。Action のバージョンは `.github/workflows/actions.lock` で固定しているため、ワークフローの `uses:` を追加・変更したら `gh actions-lock` を実行して lockfile を更新し、一緒にコミットする(lockfile は手で編集しない)。
 
